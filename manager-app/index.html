@@ -192,7 +192,7 @@
 <section class="mgr-section" data-section="schedule">
 <div class="card" id="scheduleCard">
   <h2>Work schedules — set shifts (Krystal only)</h2>
-  <p class="small">Tap a day on the calendar to set a shift for that day: pick the employee, the client, type in the start and end times, and the kind of clean. One shift at a time — no preset times.</p>
+  <p class="small">Tap a day on the calendar to set a shift for that day: pick the employee, the client, type in the start and end times, and the kind of clean. One shift at a time — no preset times. You can also tap "Save as draft" on a half-filled shift: the draft stays on this phone only and is never sent to employees, so you are never forced to publish it or type it again. For a Drop-in or a Move-in/out, a Client name box appears so you can type who it is — the name shows on the calendar.</p>
   <div id="schedLegend" class="small" style="margin:.4em 0"></div>
   <div class="cal-nav">
     <button id="schedCalPrev" class="secondary" type="button" onclick="schedCalMove(-1)">‹</button>
@@ -1379,7 +1379,9 @@ function pullMgrBackendData() {
         return { Employee: r.Employee || r.employee || "", Date: schedNormDate(r.Date || r.date || ""), Client: r.Client || r.client || "", Start: schedNormTime(r.Start || r.start || ""), End: schedNormTime(r.End || r.end || ""), Type: r.Type || r.type || "" };
       }).filter(function (r) { return r.Employee && r.Date && r.Client; });
       saveSchedule();
-      schedDraftLoaded = false;
+      // A saved draft holds shifts Krystal added but had not published yet —
+      // do not let a backend pull wipe it; Save schedule publishes it instead.
+      if (!schedLoadDraft()) schedDraftLoaded = false;
     }
     if (d.mileage) mileage = mgrMergeByKey(mileage, d.mileage.map(function (r) {
       return { date: r.Date || r.date, start: r.Start || r.start, end: r.End || r.end,
@@ -1730,15 +1732,67 @@ $("empPick").addEventListener("change", function () { empPickName = $("empPick")
 // Work schedules — calendar (Krystal, 2026-11-09). Tap a day on the
 // calendar to set a shift for that day: pick the employee, the client,
 // type in the start and end times, and the kind of clean (Training /
-// Regular / Deep clean / Move-in / Move-out). No preset times, no preset
+// Regular / Deep clean / Move-in/out). No preset times, no preset
 // weekly pattern. One shift is one row in the Sheet: Employee, Date,
-// Client, Start, End, Type.
+// Client, Start, End, Type. For a Drop-in or a Move-in/out, a "Client
+// name" box appears so Krystal can type who it is; the name is baked
+// into the Client label and shows on the calendar.
 var SCHED_MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 var SCHED_WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 var schedCalMonth = new Date().getMonth();
 var schedCalYear = new Date().getFullYear();
 var schedDraft = [];    // working copy of ALL shifts {Employee, Date, Client, Start, End, Type}
 var schedDraftLoaded = false;
+// SCHEDULE DRAFT (Krystal, 2026-11-29): "Save as draft" so she is not forced
+// to publish (Save schedule) or redo a half-filled shift. The draft lives on
+// THIS phone only (localStorage) — nothing is posted to the backend, so the
+// employees never see a draft. Save schedule publishes and clears the draft.
+const SCHEDDRAFTKEY = "ravenSchedDraftV1";
+function schedLoadDraft() { try { return JSON.parse(localStorage.getItem(SCHEDDRAFTKEY) || "null"); } catch (e) { return null; } }
+function schedSaveDraft() {
+  if (!schedDetailDate) return;
+  var d = { date: schedDetailDate,
+    emp: $("schedDayEmp") ? $("schedDayEmp").value : "",
+    client: $("schedDayClient") ? $("schedDayClient").value : "",
+    start: $("schedDayStart") ? $("schedDayStart").value : "",
+    end: $("schedDayEnd") ? $("schedDayEnd").value : "",
+    type: $("schedDayType") ? $("schedDayType").value : "",
+    clientName: $("schedDayClientName") ? $("schedDayClientName").value : "",
+    shifts: schedDraft };
+  try { localStorage.setItem(SCHEDDRAFTKEY, JSON.stringify(d)); } catch (e) {}
+  var st = $("schedStatus");
+  if (st) st.innerHTML = '<span class="ok">Draft saved on this phone — it is not published, so the employees cannot see it. Come back to this day and it will still be here.</span>';
+}
+function schedClearDraft() { try { localStorage.removeItem(SCHEDDRAFTKEY); } catch (e) {} }
+// CLIENT NAME (Krystal, 2026-11-29): a text box to type the client name
+// for Drop-in and move-in/out jobs, so the calendar shows who it is.
+// The box shows when the client is Drop-in OR the kind is Move-in/out.
+// The typed name is baked into the shift's Client label when the shift is
+// added: "Drop-in — <name>", or "<client label> (<name>)" for a named
+// client. Empty box = exactly as before (plain "Drop-in"). The Type stays
+// "Move-in/out" and the label still starts with the client name, so
+// payroll's employee+date match (and its client-name fallback) still work.
+function schedClientNameShown() {
+  var c = $("schedDayClient") ? $("schedDayClient").value : "";
+  var t = $("schedDayType") ? $("schedDayType").value : "";
+  return c === "Drop-in" || t === "Move-in/out";
+}
+function schedToggleClientName() {
+  var w = $("schedDayClientNameWrap"); if (!w) return;
+  w.style.display = schedClientNameShown() ? "block" : "none";
+}
+function schedClientLabel(client, name) {
+  var n = String(name || "").trim();
+  if (!n) return client;
+  if (client === "Drop-in") return "Drop-in — " + n;
+  return client + " (" + n + ")";
+}
+function schedDiscardDraft() {
+  schedClearDraft();
+  var st = $("schedStatus");
+  if (st) st.innerHTML = "Draft discarded.";
+  if (schedDetailDate) { var p = schedDetailDate.split("-"); showSchedCalDay(Number(p[0]), Number(p[1]) - 1, Number(p[2])); }
+}
 var schedDetailDate = ""; // "YYYY-MM-DD" for the open detail, if any
 // Client list for the schedule dropdown — same list the employee app uses
 // for its clock-in / mileage dropdowns: name + street address, so Krystal
@@ -1843,13 +1897,13 @@ function schedShiftsOn(dateStr) {
 function schedEmpOptions() {
   var actives = employees.filter(function (e) { return e.active && String(e.role || "Employee").toLowerCase() !== "manager"; });
   return actives.length
-    ? "<option value=''>Pick an employee</option>" + actives.map(function (e) { return "<option value='" + esc(e.name) + "'>" + esc(e.name) + "</option>"; }).join("")
+    ? actives.map(function (e) { return "<option value='" + esc(e.name) + "'>" + esc(e.name) + "</option>"; }).join("")
     : "<option value=''>No active employees yet</option>";
 }
 function schedClientOptions() {
   var listed = SCHED_CLIENTS.map(function (c) { return c[1] ? c[0] + " — " + c[1] : c[0]; });
   var extra = schedClientNames().filter(function (n) {
-    return !SCHED_CLIENTS.some(function (c) { return c[0].indexOf(n) === 0; }) && listed.indexOf(n) < 0;
+    return !SCHED_CLIENTS.some(function (c) { return c[0] === n; }) && listed.indexOf(n) < 0;
   });
   var opts = "<option value=''>Pick a client</option>" + SCHED_CLIENTS.map(function (c) {
     var label = c[1] ? c[0] + " — " + c[1] : c[0];
@@ -1887,15 +1941,31 @@ function showSchedCalDay(y, m, d) {
   }
   html += "<h3 style='font-size:1rem'>Add a shift</h3>" +
     "<label>Employee</label><select id='schedDayEmp'>" + schedEmpOptions() + "</select>" +
-    "<label>Client</label><select id='schedDayClient'>" + schedClientOptions() + "</select>" +
+    "<label>Client</label><select id='schedDayClient' onchange='schedToggleClientName()'>" + schedClientOptions() + "</select>" +
+    "<div id='schedDayClientNameWrap' style='display:none'><label>Client name</label><input id='schedDayClientName' type='text' placeholder='Type the client name'></div>" +
     "<label>Start time</label><input id='schedDayStart' type='text' placeholder='e.g. 9:00am' value='9:00am'>" +
     "<label>End time</label><input id='schedDayEnd' type='text' placeholder='e.g. 12:00pm' value='12:00pm'>" +
-    "<label>Kind of clean</label><select id='schedDayType'>" +
+    "<label>Kind of clean</label><select id='schedDayType' onchange='schedToggleClientName()'>" +
     "<option value='Training'>Training</option><option value='Regular' selected>Regular</option>" +
-    "<option value='Deep clean'>Deep clean</option><option value='Move-in'>Move-in</option><option value='Move-out'>Move-out</option></select>" +
+    "<option value='Deep clean'>Deep clean</option><option value='Move-in/out'>Move-in/out</option></select>" +
     "<button type='button' onclick='schedAddShiftForDay()'>Add this shift</button>" +
+    "<button class='secondary' type='button' onclick='schedSaveDraft()'>Save as draft</button>" +
     "<button class='secondary' type='button' onclick='closeSchedDetail()'>Close</button>";
   det.innerHTML = html; det.style.display = "block";
+  schedToggleClientName();
+  // Restore a saved draft for this day, if there is one — closing the day
+  // detail (or the app) without saving never loses a draft.
+  var _draft = schedLoadDraft();
+  if (_draft && _draft.date === dateStr) {
+    if ($("schedDayEmp") && _draft.emp) $("schedDayEmp").value = _draft.emp;
+    if ($("schedDayClient") && _draft.client) $("schedDayClient").value = _draft.client;
+    if ($("schedDayStart") && _draft.start) $("schedDayStart").value = _draft.start;
+    if ($("schedDayEnd") && _draft.end) $("schedDayEnd").value = _draft.end;
+    if ($("schedDayType") && _draft.type) $("schedDayType").value = _draft.type;
+    if ($("schedDayClientName") && _draft.clientName) $("schedDayClientName").value = _draft.clientName;
+    schedToggleClientName();
+    det.insertAdjacentHTML("beforeend", "<p class='small'>Draft restored from this phone — tap Save schedule to publish it, or Save as draft to keep working on it. <button class='secondary smallbtn' type='button' onclick='schedDiscardDraft()'>Discard draft</button></p>");
+  }
 }
 function closeSchedDetail() {
   var det = $("schedCalDetail");
@@ -1912,7 +1982,10 @@ function schedAddShiftForDay() {
   if (!name) { alert("Pick an employee first."); return; }
   if (!client) { alert("Pick a client."); return; }
   if (!start || !end) { alert("Type in a start and end time."); return; }
-  schedDraft.push({ Employee: name, Date: schedDetailDate, Client: client, Start: start, End: end, Type: type });
+  // Typed client name only counts when the box is shown (Drop-in or
+  // Move-in/out) — a stale name never leaks into a regular shift.
+  var typedName = schedClientNameShown() && $("schedDayClientName") ? $("schedDayClientName").value : "";
+  schedDraft.push({ Employee: name, Date: schedDetailDate, Client: schedClientLabel(client, typedName), Start: start, End: end, Type: type });
   renderSchedCal();
   var parts = schedDetailDate.split("-");
   showSchedCalDay(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
@@ -1931,7 +2004,14 @@ function schedRemoveShift(i) {
 function renderSchedCal() {
   var grid = $("schedCalGrid"); if (!grid) return;
   if (!schedDraftLoaded) {
-    schedDraft = (schedule || []).map(function (r) { return { Employee: r.Employee, Date: schedNormDate(r.Date), Client: r.Client, Start: schedNormTime(r.Start), End: schedNormTime(r.End), Type: r.Type }; });
+    var _savedDraft = schedLoadDraft();
+    if (_savedDraft && _savedDraft.shifts && _savedDraft.shifts.length) {
+      // A saved draft wins over the published schedule: it holds shifts
+      // Krystal added but had not published yet.
+      schedDraft = _savedDraft.shifts.map(function (r) { return { Employee: r.Employee, Date: schedNormDate(r.Date), Client: r.Client, Start: schedNormTime(r.Start), End: schedNormTime(r.End), Type: r.Type }; });
+    } else {
+      schedDraft = (schedule || []).map(function (r) { return { Employee: r.Employee, Date: schedNormDate(r.Date), Client: r.Client, Start: schedNormTime(r.Start), End: schedNormTime(r.End), Type: r.Type }; });
+    }
     schedDraftLoaded = true;
   }
   $("schedCalTitle").textContent = SCHED_MONTHS[schedCalMonth] + " " + schedCalYear;
@@ -1968,6 +2048,7 @@ $("schedSaveBtn").onclick = function () {
   // Local save first: the draft is the whole schedule now.
   schedule = schedDraft.map(function (s) { return { Employee: s.Employee, Date: s.Date, Client: s.Client, Start: s.Start, End: s.End, Type: s.Type }; });
   saveSchedule();
+  schedClearDraft(); // published now — the draft is done
   // Backend: scheduleSave replaces one employee's rows, so save each
   // employee's shifts separately.
   var byEmp = {};
