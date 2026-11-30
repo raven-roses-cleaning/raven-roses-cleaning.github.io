@@ -52,6 +52,11 @@
   .cal-day.shift{background:#f7e9b8;border-color:#b58900}
   .cal-day.today{outline:2px solid #b58900;outline-offset:1px}
   .cal-day.blank{border:none;background:transparent;cursor:default}
+  /* Shift divider + memo marker (Krystal, 2026-11-29): a gold line between
+     shift entries in a day cell so they don't run together, and a colourful
+     Memo pill on days with a memo. */
+  .cal-sep{display:block;border-top:1px solid #c9a86a;margin:4px 2px}
+  .cal-day .cal-memo{display:inline-block;background:linear-gradient(135deg,#f6c453,#e75480);color:#231a05;border:1px solid #a67c00;border-radius:999px;font-size:.6rem;font-weight:700;padding:.1em .55em;margin-top:.3em}
   .cal-detail{border:1px solid #1a7a2e;border-radius:10px;padding:10px;margin:10px 0;background:#f0f8f0}
   .cal-detail h3{margin:.2em 0;font-family:"Cormorant Garamond",serif;color:#7a5c14}
   .cal-detail button{width:auto;padding:.4em 1em}
@@ -192,7 +197,7 @@
 <section class="mgr-section" data-section="schedule">
 <div class="card" id="scheduleCard">
   <h2>Work schedules — set shifts (Krystal only)</h2>
-  <p class="small">Tap a day on the calendar to set a shift for that day: pick the employee, the client, type in the start and end times, and the kind of clean. One shift at a time — no preset times. You can also tap "Save as draft" on a half-filled shift: the draft stays on this phone only and is never sent to employees, so you are never forced to publish it or type it again. For a Drop-in or a Move-in/out, a Client name box appears so you can type who it is — the name shows on the calendar. "Publish all" below publishes every drafted day at once, so you do not have to save one day at a time.</p>
+  <p class="small">Tap a day on the calendar to set a shift for that day: pick the employee, the client, type in the start and end times, and the kind of clean. One shift at a time — no preset times. You can also tap "Save as draft" on a half-filled shift: the draft stays on this phone only and is never sent to employees, so you are never forced to publish it or type it again. For a Drop-in or a Move-in/out, a Client name box appears so you can type who it is — the name shows on the calendar. "Publish all" below publishes every drafted day at once, so you do not have to save one day at a time. Leave a memo on a day for the employees — holidays, stats, or just a cheerful note — and it shows at the top of their day.</p>
   <div id="schedLegend" class="small" style="margin:.4em 0"></div>
   <div class="cal-nav">
     <button id="schedCalPrev" class="secondary" type="button" onclick="schedCalMove(-1)">‹</button>
@@ -1277,6 +1282,17 @@ const SCHEDKEY = "ravenScheduleV1";
 let schedule = JSON.parse(localStorage.getItem(SCHEDKEY) || "[]");
 function saveSchedule() { localStorage.setItem(SCHEDKEY, JSON.stringify(schedule)); }
 
+// CALENDAR MEMOS (Krystal, 2026-11-29): short cheerful notices Krystal
+// leaves on a day — stat holidays, "Merry Christmas", "Have a great day".
+// Published memos come from the backend (Memos tab: Date | Audience |
+// Text; Audience is "ALL" or one employee's exact name). The Sheet is the
+// source of truth — a backend pull replaces this list outright, like the
+// schedule. Memos are NEVER schedule rows: payroll matches time entries
+// to the schedule by employee+date, and a memo row would pollute that.
+const MEMOKEY = "ravenMemosV1";
+let memos = JSON.parse(localStorage.getItem(MEMOKEY) || "[]");
+function saveMemos() { localStorage.setItem(MEMOKEY, JSON.stringify(memos)); }
+
 function mgrBackendJsonp(action, params) {
   return new Promise(function (resolve) {
     if (!BACKEND_ENABLED) { resolve({ ok: false, error: "Backend not connected" }); return; }
@@ -1383,6 +1399,16 @@ function pullMgrBackendData() {
       // A saved draft holds shifts Krystal added but had not published yet —
       // do not let a backend pull wipe it; Save schedule publishes it instead.
       if (!schedLoadDraft()) schedDraftLoaded = false;
+    }
+    if (d.memos) {
+      // Calendar memos: the Sheet is the source of truth, so the backend
+      // wins outright (like the schedule). A staged memo draft is a
+      // separate key, so a pull can never wipe a memo Krystal added but
+      // had not published yet — the draft wins for display until publish.
+      memos = d.memos.map(function (r) {
+        return { Date: schedNormDate(r.Date || r.date || ""), Audience: r.Audience || r.audience || "ALL", Text: r.Text || r.text || "" };
+      }).filter(function (r) { return r.Date && r.Text; });
+      saveMemos();
     }
     if (d.mileage) mileage = mgrMergeByKey(mileage, d.mileage.map(function (r) {
       return { date: r.Date || r.date, start: r.Start || r.start, end: r.End || r.end,
@@ -1959,6 +1985,74 @@ function schedCalMove(dir) {
   schedDetailDate = "";
   renderSchedCal();
 }
+// MEMO DRAFT (Krystal, 2026-11-29): memo changes are staged per date in
+// their own key, separate from the shift draft — a memo added but never
+// published stays local-only. The map holds the FULL memo list for each
+// changed date (copy-on-write from the published memos), so removing a
+// published memo is staged the same way as adding one. Save schedule /
+// Publish all post memoSave for these dates, then clear only those dates.
+const MEMODRAFTKEY = "ravenMemoDraftV1";
+function memoLoadDraftMap() { try { return JSON.parse(localStorage.getItem(MEMODRAFTKEY) || "{}") || {}; } catch (e) { return {}; } }
+function memoSaveDraftMap(m) { try { localStorage.setItem(MEMODRAFTKEY, JSON.stringify(m || {})); } catch (e) {} }
+// Effective memos for a date: the staged draft list wins if there is one,
+// otherwise the published memos for that date.
+function memoMemosOn(dateStr) {
+  var map = memoLoadDraftMap();
+  if (map && Object.prototype.hasOwnProperty.call(map, dateStr)) return map[dateStr] || [];
+  return (memos || []).filter(function (mm) { return schedNormDate(mm.Date) === dateStr; });
+}
+function memoAudLabel(aud) { return aud === "ALL" ? "All employees" : aud; }
+function memoAudienceOptions() {
+  var actives = employees.filter(function (e) { return e.active && String(e.role || "Employee").toLowerCase() !== "manager"; });
+  return "<option value='ALL'>All employees</option>" + actives.map(function (e) { return "<option value='" + esc(e.name) + "'>" + esc(e.name) + "</option>"; }).join("");
+}
+function memoAddForDay() {
+  if (!schedDetailDate) return;
+  var text = $("schedMemoText") ? $("schedMemoText").value.trim() : "";
+  var aud = $("schedMemoAud") ? $("schedMemoAud").value : "ALL";
+  if (!text) { alert("Type the memo first."); return; }
+  var map = memoLoadDraftMap();
+  var list = memoMemosOn(schedDetailDate).slice();
+  list.push({ Audience: aud, Text: text });
+  map[schedDetailDate] = list;
+  memoSaveDraftMap(map);
+  renderSchedCal();
+  var parts = schedDetailDate.split("-");
+  showSchedCalDay(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+  $("schedStatus").innerHTML = "Memo added — tap Save schedule or Publish all to publish it.";
+}
+function memoRemoveForDay(i) {
+  if (!schedDetailDate) return;
+  var list = memoMemosOn(schedDetailDate).slice();
+  if (i < 0 || i >= list.length) return;
+  list.splice(i, 1);
+  var map = memoLoadDraftMap();
+  map[schedDetailDate] = list;
+  memoSaveDraftMap(map);
+  renderSchedCal();
+  var parts = schedDetailDate.split("-");
+  showSchedCalDay(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+  $("schedStatus").innerHTML = "Memo removed — tap Save schedule or Publish all to publish the change.";
+}
+// Post memoSave for every date with a staged memo change, then clear only
+// those dates from the memo draft. Called from schedPublishWorkingCopy, so
+// Save schedule and Publish all publish memos exactly the same way.
+// An empty list for a date clears that date's memos on the backend.
+function memoPublishDraftDates() {
+  var map = memoLoadDraftMap();
+  var dates = Object.keys(map || {});
+  if (!dates.length) return;
+  dates.forEach(function (d) {
+    var list = (map[d] || []).map(function (mm) { return { audience: mm.Audience, text: mm.Text }; });
+    mgrBackendPost({ action: "memoSave", date: d, memos: list });
+    // Published memos for this date are now the posted list.
+    memos = (memos || []).filter(function (mm) { return schedNormDate(mm.Date) !== d; });
+    list.forEach(function (mm) { memos.push({ Date: d, Audience: mm.audience, Text: mm.text }); });
+    delete map[d];
+  });
+  memoSaveDraftMap(map);
+  saveMemos();
+}
 function showSchedCalDay(y, m, d) {
   var dateStr = schedDateStr(y, m, d);
   schedDetailDate = dateStr;
@@ -1978,7 +2072,7 @@ function showSchedCalDay(y, m, d) {
         esc(schedFmtTime(s.Start)) + " – " + esc(schedFmtTime(s.End)) + " · " + esc(s.Type || "") +
         "<br><button class='smallbtn secondary' type='button' onclick='schedRemoveShift(" + idx + ")'>Remove</button>" +
         "<button class='smallbtn secondary' type='button' onclick='schedRepeatShift(" + idx + ")'>Repeat</button></div>";
-    }).join("");
+    }).join("<div class=\"cal-sep\"></div>");
   } else {
     html += "<p>No shifts on this day yet.</p>";
   }
@@ -1987,6 +2081,25 @@ function showSchedCalDay(y, m, d) {
     "<label>How many times</label><input id='schedRepeatCount' type='number' min='1' max='52' value='4'>" +
     "<button type='button' onclick='schedCreateRepeats()'>Create repeats</button>" +
     "<button class='secondary smallbtn' type='button' onclick='schedRepeatCancel()'>Cancel</button></div>";
+  // MEMO FOR THIS DAY (Krystal, 2026-11-29): short cheerful notices on
+  // the calendar — stat holidays, "Merry Christmas", "Have a great day".
+  // Several memos per date are allowed; change one by removing it and
+  // adding it again. A memo stays on this phone only until Save schedule
+  // or Publish all publishes it.
+  var _memos = memoMemosOn(dateStr);
+  html += "<h3 style='font-size:1rem'>Memo for this day</h3>";
+  if (_memos.length) {
+    html += _memos.map(function (mm, i) {
+      return "<div class='card'><strong>" + esc(memoAudLabel(mm.Audience)) + "</strong> — " + esc(mm.Text) +
+        "<br><button class='smallbtn secondary' type='button' onclick='memoRemoveForDay(" + i + ")'>Remove</button></div>";
+    }).join("<div class=\"cal-sep\"></div>");
+  } else {
+    html += "<p class='small'>No memo on this day yet.</p>";
+  }
+  html += "<textarea id='schedMemoText' rows='2' placeholder='Type a memo — e.g. Merry Christmas!'></textarea>" +
+    "<label>Who sees it</label><select id='schedMemoAud'>" + memoAudienceOptions() + "</select>" +
+    "<button type='button' onclick='memoAddForDay()'>Add memo</button>" +
+    "<p class='small'>Memos are cheerful notices for the day — they show at the top of the day in the employee app. A memo stays on this phone only until you tap Save schedule or Publish all.</p>";
   html += "<h3 style='font-size:1rem'>Add a shift</h3>" +
     "<label>Employee</label><select id='schedDayEmp'>" + schedEmpOptions() + "</select>" +
     "<label>Client</label><select id='schedDayClient' onchange='schedToggleClientName()'>" + schedClientOptions() + "</select>" +
@@ -2144,10 +2257,15 @@ function renderSchedCal() {
     var date = new Date(schedCalYear, schedCalMonth, i);
     var isToday = date.getFullYear() === now.getFullYear() && date.getMonth() === now.getMonth() && date.getDate() === now.getDate();
     var dayShifts = schedShiftsOn(dateStr);
+    var dayMemos = memoMemosOn(dateStr);
     var cls = "cal-day";
     if (dayShifts.length) cls += " shift";
     if (isToday) cls += " today";
-    var label = dayShifts.map(function (s) { return "<span style=\"color:" + empColor(s.Employee) + "\">" + esc(s.Employee.split(" ")[0]) + " — " + esc(s.Client) + " " + esc(schedFmtTime(s.Start)) + "</span>"; }).join("<br>");
+    // DIVIDER (Krystal, 2026-11-29): a gold line between shift entries so
+    // they don't run together in a day cell. A colourful Memo pill marks
+    // days with a memo, even when the day has no shifts.
+    var label = dayShifts.map(function (s) { return "<span style=\"color:" + empColor(s.Employee) + "\">" + esc(s.Employee.split(" ")[0]) + " — " + esc(s.Client) + " " + esc(schedFmtTime(s.Start)) + "</span>"; }).join("<span class=\"cal-sep\"></span>");
+    if (dayMemos.length) label = (label ? label + "<br>" : "") + "<span class=\"cal-memo\">Memo</span>";
     html += "<div class=\"" + cls + "\" onclick=\"showSchedCalDay(" + schedCalYear + "," + schedCalMonth + "," + i + ")\"><span class=\"cal-num\">" + i + "</span>" +
       (label ? "<span class=\"cal-shift\">" + label + "</span>" : "") + "</div>";
   }
@@ -2175,6 +2293,9 @@ function schedPublishWorkingCopy() {
   Object.keys(byEmp).forEach(function (name) {
     mgrBackendPost({ action: "scheduleSave", employee: name, schedule: byEmp[name] });
   });
+  // Memos publish with the schedule: memoSave for every date with a
+  // staged memo change, then only those dates leave the memo draft.
+  memoPublishDraftDates();
   renderScheduleMgr();
 }
 $("schedSaveBtn").onclick = function () {
@@ -2205,11 +2326,15 @@ function schedPendingDates() {
   function sig(list) {
     return list.map(function (s) { return [s.Employee, s.Client, schedNormTime(s.Start), schedNormTime(s.End), s.Type || ""].join("|"); }).sort().join(";;");
   }
-  return Object.keys(dates).sort().filter(function (d) {
+  var pending = Object.keys(dates).sort().filter(function (d) {
     var a = schedDraft.filter(function (s) { return s.Date === d; });
     var b = (schedule || []).filter(function (s) { return schedNormDate(s.Date) === d; });
     return sig(a) !== sig(b);
   });
+  // A date with a staged memo change is pending too, even if its shifts
+  // are unchanged — otherwise Publish all would skip a memo-only day.
+  Object.keys(memoLoadDraftMap() || {}).forEach(function (d) { if (pending.indexOf(d) < 0) pending.push(d); });
+  return pending.sort();
 }
 function schedPublishAll() {
   var pending = schedPendingDates();
