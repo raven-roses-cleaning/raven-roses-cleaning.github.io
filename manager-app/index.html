@@ -111,6 +111,7 @@
 <label for="sectionJump" style="color:#fff;margin:0 0 .2em">Go to section:</label>
 <select id="sectionJump" onchange="jumpToSection(this)" style="margin-top:.3em">
 <option value="">— Pick a section —</option>
+<option>Main screen</option>
 <option>How entries get here</option>
 <option>Employees — codes, rates &amp; access (Krystal only)</option>
 <option>Work schedules — set shifts (Krystal only)</option>
@@ -127,14 +128,14 @@
 <option>Employee onboarding checklist — Krystal only (NO SIN in this app)</option>
 <option>House instructions — edit (Krystal only)</option>
 <option>This Month’s Focus — set the monthly tasks (Krystal only)</option>
+<option>Employee app banner — change what employees see at the top (Krystal only)</option>
 <option>What to use — Supplies Guide — edit (Krystal only)</option>
 <option>Export &amp; day summary</option>
 <option>Your signature (Krystal only)</option>
 <option>Show all sections</option>
 </select>
+<button id="mainScreenBtn" class="secondary" type="button" onclick="showMainScreen()" style="margin-top:.5em;width:auto;padding:.4em 1em">Main screen</button>
 </div>
-
-<div id="sectionStartMsg" class="card"><p class="small">Pick a section above to begin. You will see just that section — or pick Show all sections to see everything.</p></div>
 
 <section class="mgr-section" data-section="entries">
 <div class="card">
@@ -190,6 +191,25 @@
   <p class="small">This is a first-time code only. Tell it to them in person — when they first sign in, the app asks them to create their own 4-digit code.</p>
   <button id="empAddBtn" class="secondary">Add employee</button>
   <p id="empStatus" class="small"></p>
+</div>
+
+</section>
+
+<section class="mgr-section" data-section="banner">
+<h2>Employee app banner &mdash; change what employees see at the top (Krystal only)</h2>
+<div class="card">
+  <p class="small"><strong>One banner at the very top of the employee app, for all employees.</strong> Write whatever you want in it — a weekly cleaning tip, a message, or a link to a video to try. It shows as a gold silk ribbon at the top of their app, above the Monthly task ribbon.</p>
+  <p class="small"><strong>How they get the update:</strong> this banner is saved here. It shows up in their app when you save here, with no separate message needed. If you have not set anything, they see &ldquo;Have a great week!&rdquo; — and clearing it below puts that message back.</p>
+  <p class="small"><strong>What employees see now:</strong></p>
+  <div id="bannerPreview" class="card"></div>
+  <label for="bannerText">Banner text — whatever you want to say</label>
+  <textarea id="bannerText" rows="3" placeholder="e.g. Have a great week!"></textarea>
+  <label for="bannerLink">Video / link (optional) — paste a link to a video or page to try</label>
+  <input id="bannerLink" type="url" placeholder="e.g. https://www.youtube.com/watch?v=...">
+  <p class="small">The link shows as a button under the banner text in their app. It opens in a new tab — the video is not played inside the app.</p>
+  <button id="bannerSaveBtn">Save banner</button>
+  <button id="bannerClearBtn" class="secondary">Clear banner</button>
+  <p id="bannerStatus" class="small"></p>
 </div>
 
 </section>
@@ -364,6 +384,7 @@
 
 </section>
 
+
 <section class="mgr-section" data-section="guide">
 <h2>What to use — Supplies Guide — edit (Krystal only)</h2>
 <div class="card" id="guideMgrCard">
@@ -447,7 +468,26 @@ const BACKEND_ENABLED = BACKEND_URL !== "";
 // Section jump menu — Krystal: no long scrolling to find a section.
 // Section picker — Krystal: one section at a time, no long scrolling.
 // Picking a section shows ONLY that section; "Show all sections" shows
-// everything. On load, no section is shown until one is picked.
+// everything.
+// Main screen (Krystal, 2026-11-29): on open, the manager app always shows
+// a main screen — the employee-app banner / ribbon section, the Work
+// schedules section, and the Low supplies / refill requests section, in
+// that order. The rest stay hidden until picked from the dropdown. Picking
+// "Main screen" from the dropdown (or the Main screen button) brings the
+// main screen back. The "Pick a section above to begin" start message is
+// gone — the main screen replaces it.
+var MAIN_SCREEN_SECTIONS = ["banner", "schedule", "lowsupplies"];
+function showMainScreen(){
+  var secs = document.querySelectorAll(".mgr-section");
+  for(var i=0;i<secs.length;i++){
+    secs[i].style.display = MAIN_SCREEN_SECTIONS.indexOf(secs[i].getAttribute("data-section")) >= 0 ? "" : "none";
+  }
+  var startMsg = $("sectionStartMsg");
+  if(startMsg) startMsg.style.display = "none";
+  var sel = $("sectionJump");
+  if(sel) sel.value = "Main screen";
+  window.scrollTo({top:0, behavior:"smooth"});
+}
 function jumpToSection(sel){
   var label = sel.value;
   if(!label){ return; }
@@ -455,6 +495,10 @@ function jumpToSection(sel){
   var want = norm(label);
   var startMsg = $("sectionStartMsg");
   var secs = document.querySelectorAll(".mgr-section");
+  if(want === "Main screen"){
+    showMainScreen();
+    return;
+  }
   if(want === "Show all sections"){
     for(var i=0;i<secs.length;i++){ secs[i].style.display = ""; }
     if(startMsg) startMsg.style.display = "none";
@@ -507,6 +551,15 @@ const DEFAULT_MONTHLY = {
 };
 let monthlyFocus = JSON.parse(localStorage.getItem(MONTHLYKEY) || "null") || JSON.parse(JSON.stringify(DEFAULT_MONTHLY));
 let monthlyDone = JSON.parse(localStorage.getItem(MONTHLYDONEKEY) || "[]");
+// TOP BANNER (Krystal, 2026-11-29): one banner Krystal writes here for the
+// top of the employee app. Generic text when nothing is set or after a
+// clear: "Have a great week!". Saved on this phone first, then published
+// to the backend (bannerSave) so all employees see it.
+const BANNERKEY = "ravenTopBannerV1";
+const DEFAULT_BANNER_TEXT = "Have a great week!";
+let topBanner = JSON.parse(localStorage.getItem(BANNERKEY) || "null") || { text: DEFAULT_BANNER_TEXT, link: "" };
+if (!String(topBanner.text || "").trim()) topBanner = { text: DEFAULT_BANNER_TEXT, link: "" };
+function saveTopBannerMgr(){ localStorage.setItem(BANNERKEY, JSON.stringify(topBanner)); renderBannerMgr(); }
 const TIMEOFFKEY = "ravenTimeOffV1";
 const ONBOARDKEY = "ravenOnboardV1";
 let timeOff = JSON.parse(localStorage.getItem(TIMEOFFKEY) || "[]");
@@ -520,8 +573,8 @@ const localDate = () => { const d = new Date(); return d.getFullYear() + "-" + S
 $("viewDate").value = localDate();
 function fmt(t){ return new Date(t).toLocaleTimeString([], {hour:"2-digit", minute:"2-digit"}); }
 function hours(a,b){ return ((b-a)/3600000); }
-function saveAll(){ localStorage.setItem(GUIDEKEY, JSON.stringify(guide)); localStorage.setItem(MONTHLYKEY, JSON.stringify(monthlyFocus)); localStorage.setItem(MONTHLYDONEKEY, JSON.stringify(monthlyDone)); localStorage.setItem(TIMEOFFKEY, JSON.stringify(timeOff)); localStorage.setItem(ONBOARDKEY, JSON.stringify(onboard)); localStorage.setItem(KEY, JSON.stringify(entries)); localStorage.setItem(ADJKEY, JSON.stringify(adjustments)); localStorage.setItem(MILEKEY, JSON.stringify(mileage)); localStorage.setItem(HOUSEKEY, JSON.stringify(houseInstructions)); localStorage.setItem(RATEKEY, JSON.stringify(employeeRates)); if (!isNaN(craRate)) localStorage.setItem(CRAKEY, String(craRate)); render(); }
-function reload(){ guide = JSON.parse(localStorage.getItem(GUIDEKEY) || "null") || JSON.parse(JSON.stringify(DEFAULT_GUIDE)); monthlyFocus = JSON.parse(localStorage.getItem(MONTHLYKEY) || "null") || JSON.parse(JSON.stringify(DEFAULT_MONTHLY)); monthlyDone = JSON.parse(localStorage.getItem(MONTHLYDONEKEY) || "[]"); timeOff = JSON.parse(localStorage.getItem(TIMEOFFKEY) || "[]"); onboard = JSON.parse(localStorage.getItem(ONBOARDKEY) || "{}"); entries = JSON.parse(localStorage.getItem(KEY) || "[]"); adjustments = JSON.parse(localStorage.getItem(ADJKEY) || "[]"); mileage = JSON.parse(localStorage.getItem(MILEKEY) || "[]"); houseInstructions = JSON.parse(localStorage.getItem(HOUSEKEY) || "{}"); employeeRates = JSON.parse(localStorage.getItem(RATEKEY) || "{}"); craRate = parseFloat(localStorage.getItem(CRAKEY) || ""); render(); }
+function saveAll(){ localStorage.setItem(BANNERKEY, JSON.stringify(topBanner)); localStorage.setItem(GUIDEKEY, JSON.stringify(guide)); localStorage.setItem(MONTHLYKEY, JSON.stringify(monthlyFocus)); localStorage.setItem(MONTHLYDONEKEY, JSON.stringify(monthlyDone)); localStorage.setItem(TIMEOFFKEY, JSON.stringify(timeOff)); localStorage.setItem(ONBOARDKEY, JSON.stringify(onboard)); localStorage.setItem(KEY, JSON.stringify(entries)); localStorage.setItem(ADJKEY, JSON.stringify(adjustments)); localStorage.setItem(MILEKEY, JSON.stringify(mileage)); localStorage.setItem(HOUSEKEY, JSON.stringify(houseInstructions)); localStorage.setItem(RATEKEY, JSON.stringify(employeeRates)); if (!isNaN(craRate)) localStorage.setItem(CRAKEY, String(craRate)); render(); }
+function reload(){ topBanner = JSON.parse(localStorage.getItem(BANNERKEY) || "null") || { text: DEFAULT_BANNER_TEXT, link: "" }; if (!String(topBanner.text || "").trim()) topBanner = { text: DEFAULT_BANNER_TEXT, link: "" }; guide = JSON.parse(localStorage.getItem(GUIDEKEY) || "null") || JSON.parse(JSON.stringify(DEFAULT_GUIDE)); monthlyFocus = JSON.parse(localStorage.getItem(MONTHLYKEY) || "null") || JSON.parse(JSON.stringify(DEFAULT_MONTHLY)); monthlyDone = JSON.parse(localStorage.getItem(MONTHLYDONEKEY) || "[]"); timeOff = JSON.parse(localStorage.getItem(TIMEOFFKEY) || "[]"); onboard = JSON.parse(localStorage.getItem(ONBOARDKEY) || "{}"); entries = JSON.parse(localStorage.getItem(KEY) || "[]"); adjustments = JSON.parse(localStorage.getItem(ADJKEY) || "[]"); mileage = JSON.parse(localStorage.getItem(MILEKEY) || "[]"); houseInstructions = JSON.parse(localStorage.getItem(HOUSEKEY) || "{}"); employeeRates = JSON.parse(localStorage.getItem(RATEKEY) || "{}"); craRate = parseFloat(localStorage.getItem(CRAKEY) || ""); render(); }
 
 function mgrRate(e){
   if (e.rate != null) return e.rate;
@@ -563,6 +616,35 @@ $("mfSaveBtn").onclick = () => {
   mgrBackendPost({ action: "focusSave", month: monthlyFocus.month, note: monthlyFocus.note,
     tasks: monthlyFocus.tasks, rotation: monthlyFocus.rotation });
   $("mfStatus").innerHTML = '<span class="ok">Monthly Focus saved for ' + monthlyFocus.month + ' — ' + monthlyFocus.tasks.length + ' task(s). The employee sees these in their app; they show up there on their own.</span>';
+};
+// TOP BANNER — manager editor (Krystal, 2026-11-29). One banner, any text,
+// optional video/link. Save publishes to the backend (bannerSave); Clear
+// removes it from the backend and puts the generic "Have a great week!"
+// message back in the employee app. The preview shows what employees see.
+function renderBannerMgr(){
+  var txt = $("bannerText"), lnk = $("bannerLink"), pv = $("bannerPreview");
+  if (!txt || !lnk || !pv) return;
+  if (document.activeElement !== txt) txt.value = topBanner.text || "";
+  if (document.activeElement !== lnk) lnk.value = topBanner.link || "";
+  var text = String(topBanner.text || "").trim() || DEFAULT_BANNER_TEXT;
+  var link = String(topBanner.link || "").trim();
+  pv.innerHTML = "<strong>" + esc(text).replace(/\n/g, "<br>") + "</strong>" + (/^https?:\/\//i.test(link) ? "<br><span class=\"small\">Link: " + esc(link) + "</span>" : "");
+}
+$("bannerSaveBtn").onclick = () => {
+  var text = $("bannerText").value.trim();
+  var link = $("bannerLink").value.trim();
+  if (!text) { alert("Type the banner text first — or tap Clear banner to go back to \u201cHave a great week!\u201d."); return; }
+  if (link && !/^https?:\/\//i.test(link)) { alert("The link needs to start with https:// — or leave it blank."); return; }
+  topBanner = { text: text, link: link };
+  saveTopBannerMgr();
+  mgrBackendPost({ action: "bannerSave", text: text, link: link });
+  $("bannerStatus").innerHTML = '<span class="ok">Banner saved — employees see it at the top of their app; it shows up there on its own.</span>';
+};
+$("bannerClearBtn").onclick = () => {
+  topBanner = { text: DEFAULT_BANNER_TEXT, link: "" };
+  saveTopBannerMgr();
+  mgrBackendPost({ action: "bannerSave", text: "", link: "" });
+  $("bannerStatus").innerHTML = '<span class="ok">Banner cleared — employees now see \u201cHave a great week!\u201d again.</span>';
 };
 
 const GUIDEKEY = "ravenSuppliesGuideV1";
@@ -1358,6 +1440,15 @@ function pullMgrBackendData() {
     if (!d || !d.ok) return;
     if (d.houseInstructions) { houseInstructions = d.houseInstructions; }
     if (d.monthlyFocus && d.monthlyFocus.month) { monthlyFocus = d.monthlyFocus; }
+    if (d.banner) {
+      // Top banner: the Sheet is the source of truth. Empty text from the
+      // backend means Krystal cleared it — back to the generic message.
+      topBanner = {
+        text: String(d.banner.Text || d.banner.text || "").trim() || DEFAULT_BANNER_TEXT,
+        link: String(d.banner.Link || d.banner.link || "").trim()
+      };
+      saveTopBannerMgr();
+    }
     if (d.guide && (d.guide.rooms || d.guide.supplies)) { guide = d.guide; }
     if (d.rates) Object.assign(employeeRates, d.rates);
     if (d.craRate !== undefined && d.craRate !== "") craRate = Number(d.craRate);
@@ -2458,6 +2549,7 @@ function render(){
   $("hiList").innerHTML = hiNames.length ? hiNames.map(n => "<div class='card'><strong>" + n + "</strong><br><em>What gets done:</em> " + (houseInstructions[n].tasks || "—") + "<br><em>Special:</em> " + (houseInstructions[n].special || "—") + "<br><em>House codes:</em> " + (houseInstructions[n].codes ? "Saved — blurred in the employee app until tapped." : "None set yet.") + "<br><button class='smallbtn secondary' onclick='loadHouse(\"" + n + "\")'>Edit</button></div>").join("") : "<p class='small'>No house instructions saved yet. Add the first house above — this is the weekend job, house by house, not invented here.</p>";
   renderTimeOffMgr();
   renderMonthlyFocusMgr();
+  renderBannerMgr();
   renderGuideMgr();
   renderOnboard();
   renderEmployees();
@@ -2609,11 +2701,10 @@ if ($("weekPick")) $("weekPick").value = mondayOf(localDate());
 initMgrLogin();
 render();
 
-// One section at a time — hide every section until Krystal picks one.
-(function(){
-  var secs = document.querySelectorAll(".mgr-section");
-  for(var i=0;i<secs.length;i++){ secs[i].style.display = "none"; }
-})();
+// Main screen on load (Krystal, 2026-11-29): the banner / ribbon, the
+// schedule and the low-supplies / refill requests sections are always shown
+// when the app opens. The rest stay hidden until picked from the dropdown.
+showMainScreen();
 </script>
 </body>
 </html>
