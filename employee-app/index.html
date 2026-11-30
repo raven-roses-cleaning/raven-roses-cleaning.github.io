@@ -90,6 +90,17 @@
   .cal-day.timeoff .cal-shift{color:#1a7a2e}
   .cal-day.today{outline:2px solid #b58900;outline-offset:1px}
   .cal-day.blank{border:none;background:transparent;cursor:default}
+  /* Calendar memos (Krystal, 2026-11-29): short cheerful notices from
+     Krystal — stat holidays, "Merry Christmas", "Have a great day".
+     Colourful by default, no colour picker: warm gold, festive rose and
+     green banners that fit the black-and-gold look. First thing on the
+     day, right under the date heading. The Memo pill marks memo days on
+     the calendar, even when the day has no shifts. */
+  .memo-banner{border-radius:10px;padding:10px 12px;margin:8px 0;font-weight:700;font-size:1rem;line-height:1.35;border:2px solid #a67c00}
+  .memo-banner-0{background:linear-gradient(135deg,#f9d976,#f0b429);color:#231a05}
+  .memo-banner-1{background:linear-gradient(135deg,#f9c5d1,#f28ba0);color:#4a0e1e;border-color:#a4123f}
+  .memo-banner-2{background:linear-gradient(135deg,#bfe3b4,#7cc47f);color:#0f2f17;border-color:#1a7a2e}
+  .cal-day .cal-memo{display:inline-block;background:linear-gradient(135deg,#f6c453,#e75480);color:#231a05;border:1px solid #a67c00;border-radius:999px;font-size:.6rem;font-weight:700;padding:.1em .55em;margin-top:.3em}
   .cal-detail{border:1px solid #1a7a2e;border-radius:10px;padding:10px;margin:10px 0;background:#f0f8f0}
   .cal-detail h3{margin:.2em 0;font-family:"Playfair Display",serif;color:#7a5c14}
   .cal-detail button{width:auto;padding:.4em 1em}
@@ -620,6 +631,24 @@ schedule = (schedule || []).map(function (r) {
   return { Employee: r.Employee || r.employee || "", Date: schedNormDate(r.Date || r.date || ""), Client: r.Client || r.client || "", Start: schedNormTime(r.Start || r.start || ""), End: schedNormTime(r.End || r.end || ""), Type: r.Type || r.type || "" };
 });
 function saveSchedule() { localStorage.setItem(SCHEDKEY, JSON.stringify(schedule)); }
+// CALENDAR MEMOS (Krystal, 2026-11-29): short cheerful notices Krystal
+// leaves on a day — stat holidays, "Merry Christmas", "Have a great day".
+// The backend sends them in getData as d.memos; the Sheet is the source of
+// truth, so the backend wins outright (like schedule). Only memos for this
+// employee are kept: audience ALL, or their own exact name. Memos are
+// never schedule rows and never affect pay.
+const MEMOKEY = "ravenMemosV1";
+let memos = JSON.parse(localStorage.getItem(MEMOKEY) || "[]");
+function saveMemos() { localStorage.setItem(MEMOKEY, JSON.stringify(memos)); }
+function memoForMe(mm) {
+  var aud = String((mm && (mm.Audience || mm.audience)) || "");
+  if (aud === "ALL" || aud === "") return true;
+  var me = (session && session.name) ? String(session.name).trim() : "";
+  return !!me && aud.trim() === me;
+}
+function memosOn(dateStr) {
+  return (memos || []).filter(function (mm) { return schedNormDate(mm.Date) === dateStr; });
+}
 // Schedule change alerts (Krystal, 2026-11-09): when Krystal adds, changes
 // or removes a shift, the employee sees a banner on the schedule page.
 // We keep the schedule as the employee last acknowledged it ("seen") and
@@ -2524,6 +2553,16 @@ function pullBackendData() {
       saveSchedule();
       filterHousesToOwn(); saveHouses();
     }
+    if (d.memos) {
+      // Calendar memos: the Sheet is the source of truth, so the backend
+      // wins outright (like schedule) — a memo Krystal removed is gone
+      // here too. Keep only this employee's memos: audience ALL, or
+      // their own exact name. Nobody ever sees anyone else's memos.
+      memos = d.memos.map(function (r) {
+        return { Date: schedNormDate(r.Date || r.date || ""), Audience: r.Audience || r.audience || "ALL", Text: r.Text || r.text || "" };
+      }).filter(function (r) { return r.Date && r.Text && memoForMe(r); });
+      saveMemos();
+    }
     if (d.mileage) mileage = mergeByKey(mileage, d.mileage.map(function (r) {
       return { date: r.Date || r.date, start: r.Start || r.start, end: r.End || r.end,
         km: Number(r.Km || r.km), type: "between", name: r.Employee || r.name };
@@ -2590,6 +2629,9 @@ function applySession() {
   // shifts as "removed".
   schedule = ownShifts(schedule); saveSchedule();
   filterHousesToOwn(); saveHouses();
+  // PRIVACY: drop any cached memos that are not this employee's, so a
+  // stale cache can never show someone else's memo.
+  if (memos && memos.length) { memos = memos.filter(memoForMe); saveMemos(); }
   if (schedSeen) { schedSeen = ownShifts(schedSeen); saveSchedSeen(); }
   updateBanner();
   updateWatermark();
@@ -3001,6 +3043,12 @@ function showCalDay(y, m, d) {
   var dateStr = schedDateStr(y, m, d);
   var off = approvedTimeOffOn(dateStr);
   var html = "<h3>" + schedFmtDate(dateStr) + "</h3>";
+  // MEMOS (Krystal, 2026-11-29): Krystal's cheerful notices for the day —
+  // first thing on the day, right under the date heading, above the
+  // shifts. Colourful banners, cycling gold / rose / green.
+  memosOn(dateStr).forEach(function (mm, i) {
+    html += "<div class=\"memo-banner memo-banner-" + (i % 3) + "\">" + esc(mm.Text) + "</div>";
+  });
   if (off) {
     html += "<p><strong>Time off</strong> — approved.</p>";
     if (off.reason) html += "<p class=\"small\">" + esc(off.reason) + "</p>";
@@ -3046,6 +3094,7 @@ function renderScheduleCalendar() {
     var label = "";
     if (off) label = "Time off";
     else if (dayShifts.length) label = dayShifts.map(function (s) { return esc(s.Client) + " " + esc(schedFmtTime(s.Start)); }).join("<br>");
+    if (memosOn(dateStr).length) label = (label ? label + "<br>" : "") + "<span class=\"cal-memo\">Memo</span>";
     html += "<div class=\"" + cls + "\" onclick=\"showCalDay(" + calYear + "," + calMonth + "," + i + ")\"><span class=\"cal-num\">" + i + "</span>" +
       (label ? "<span class=\"cal-shift\">" + label + "</span>" : "") + "</div>";
   }
