@@ -192,7 +192,7 @@
 <section class="mgr-section" data-section="schedule">
 <div class="card" id="scheduleCard">
   <h2>Work schedules — set shifts (Krystal only)</h2>
-  <p class="small">Tap a day on the calendar to set a shift for that day: pick the employee, the client, type in the start and end times, and the kind of clean. One shift at a time — no preset times. You can also tap "Save as draft" on a half-filled shift: the draft stays on this phone only and is never sent to employees, so you are never forced to publish it or type it again. For a Drop-in or a Move-in/out, a Client name box appears so you can type who it is — the name shows on the calendar.</p>
+  <p class="small">Tap a day on the calendar to set a shift for that day: pick the employee, the client, type in the start and end times, and the kind of clean. One shift at a time — no preset times. You can also tap "Save as draft" on a half-filled shift: the draft stays on this phone only and is never sent to employees, so you are never forced to publish it or type it again. For a Drop-in or a Move-in/out, a Client name box appears so you can type who it is — the name shows on the calendar. "Publish all" below publishes every drafted day at once, so you do not have to save one day at a time.</p>
   <div id="schedLegend" class="small" style="margin:.4em 0"></div>
   <div class="cal-nav">
     <button id="schedCalPrev" class="secondary" type="button" onclick="schedCalMove(-1)">‹</button>
@@ -203,6 +203,7 @@
   <div id="schedCalDetail" class="cal-detail" style="display:none"></div>
   <p class="small" id="schedCalEmpty" style="display:none">No shifts set yet — set them by tapping a day.</p>
   <button id="schedSaveBtn" class="secondary">Save schedule</button>
+  <button id="schedPublishAllBtn" class="secondary">Publish all</button>
   <p id="schedStatus" class="small"></p>
 </div>
 
@@ -1891,19 +1892,54 @@ function schedDateStr(y, m, d) {
   var dd = String(d); if (dd.length < 2) dd = "0" + dd;
   return y + "-" + mm + "-" + dd;
 }
+// TIME PICKERS (Krystal, 2026-11-29): start/end are dropdowns now, not typed
+// text — same scrollable-list style as the client/kind dropdowns on her
+// phone. Options run 6:00am–8:00pm every 30 minutes. The stored strings
+// stay exactly as before ("9:00am", "12:00pm") — only the picker changed,
+// not the data, so the backend sees the same format. A saved time that is
+// not on the half hour (or an older "1:00 PM" spelling) is kept as an extra
+// option so a draft restore never loses it.
+function schedTimeToMins(t) {
+  var m = String(t || "").trim().match(/^(\d{1,2}):(\d{2})\s*([AaPp][Mm])$/);
+  if (!m) return null;
+  var h = parseInt(m[1], 10), mm = parseInt(m[2], 10);
+  if (h < 1 || h > 12 || mm < 0 || mm > 59) return null;
+  var ap = m[3].toLowerCase();
+  if (ap === "pm" && h !== 12) h += 12;
+  if (ap === "am" && h === 12) h = 0;
+  return h * 60 + mm;
+}
+function schedMinsToTime(mins) {
+  var h24 = Math.floor(mins / 60), mm = mins % 60;
+  var ap = h24 >= 12 ? "pm" : "am";
+  var h = h24 % 12; if (h === 0) h = 12;
+  return h + ":" + (mm < 10 ? "0" + mm : mm) + ap;
+}
+function schedCanonTime(t) {
+  var m = schedTimeToMins(t);
+  return m == null ? t : schedMinsToTime(m);
+}
+function schedTimeOptions(sel) {
+  var list = [];
+  for (var m = 6 * 60; m <= 20 * 60; m += 30) list.push(m);
+  var selM = schedTimeToMins(sel);
+  if (selM != null && list.indexOf(selM) < 0) { list.push(selM); list.sort(function (a, b) { return a - b; }); }
+  var canon = schedCanonTime(sel);
+  return list.map(function (m) { var t = schedMinsToTime(m); return "<option value='" + t + "'" + (t === canon ? " selected" : "") + ">" + t + "</option>"; }).join("");
+}
 function schedShiftsOn(dateStr) {
   return schedDraft.filter(function (s) { return s.Date === dateStr; });
 }
 function schedEmpOptions() {
   var actives = employees.filter(function (e) { return e.active && String(e.role || "Employee").toLowerCase() !== "manager"; });
   return actives.length
-    ? actives.map(function (e) { return "<option value='" + esc(e.name) + "'>" + esc(e.name) + "</option>"; }).join("")
+    ? "<option value=''>Pick an employee</option>" + actives.map(function (e) { return "<option value='" + esc(e.name) + "'>" + esc(e.name) + "</option>"; }).join("")
     : "<option value=''>No active employees yet</option>";
 }
 function schedClientOptions() {
   var listed = SCHED_CLIENTS.map(function (c) { return c[1] ? c[0] + " — " + c[1] : c[0]; });
   var extra = schedClientNames().filter(function (n) {
-    return !SCHED_CLIENTS.some(function (c) { return c[0] === n; }) && listed.indexOf(n) < 0;
+    return !SCHED_CLIENTS.some(function (c) { return c[0].indexOf(n) === 0; }) && listed.indexOf(n) < 0;
   });
   var opts = "<option value=''>Pick a client</option>" + SCHED_CLIENTS.map(function (c) {
     var label = c[1] ? c[0] + " — " + c[1] : c[0];
@@ -1927,6 +1963,12 @@ function showSchedCalDay(y, m, d) {
   var dateStr = schedDateStr(y, m, d);
   schedDetailDate = dateStr;
   var det = $("schedCalDetail");
+  // A saved draft for this day, if there is one — its times seed the time
+  // pickers so a saved odd time still shows up as an option.
+  var _draft = schedLoadDraft();
+  var _hasDraft = !!(_draft && _draft.date === dateStr);
+  var _defStart = (_hasDraft && _draft.start) ? schedCanonTime(_draft.start) : "9:00am";
+  var _defEnd = (_hasDraft && _draft.end) ? schedCanonTime(_draft.end) : "12:00pm";
   var html = "<h3>" + schedFmtDate(dateStr) + "</h3>";
   var dayShifts = schedShiftsOn(dateStr);
   if (dayShifts.length) {
@@ -1934,17 +1976,23 @@ function showSchedCalDay(y, m, d) {
       var idx = schedDraft.indexOf(s);
       return "<div class='card'><strong style=\"color:" + empColor(s.Employee) + "\">" + esc(s.Employee) + "</strong> — " + esc(s.Client) + "<br>" +
         esc(schedFmtTime(s.Start)) + " – " + esc(schedFmtTime(s.End)) + " · " + esc(s.Type || "") +
-        "<br><button class='smallbtn secondary' type='button' onclick='schedRemoveShift(" + idx + ")'>Remove</button></div>";
+        "<br><button class='smallbtn secondary' type='button' onclick='schedRemoveShift(" + idx + ")'>Remove</button>" +
+        "<button class='smallbtn secondary' type='button' onclick='schedRepeatShift(" + idx + ")'>Repeat</button></div>";
     }).join("");
   } else {
     html += "<p>No shifts on this day yet.</p>";
   }
+  html += "<div id='schedRepeatPanel' style='display:none' class='card'><strong id='schedRepeatTitle'></strong><br>" +
+    "<label>How often</label><select id='schedRepeatFreq'><option value='weekly'>Weekly</option><option value='fortnightly'>Every 2 weeks</option><option value='monthly'>Monthly</option></select>" +
+    "<label>How many times</label><input id='schedRepeatCount' type='number' min='1' max='52' value='4'>" +
+    "<button type='button' onclick='schedCreateRepeats()'>Create repeats</button>" +
+    "<button class='secondary smallbtn' type='button' onclick='schedRepeatCancel()'>Cancel</button></div>";
   html += "<h3 style='font-size:1rem'>Add a shift</h3>" +
     "<label>Employee</label><select id='schedDayEmp'>" + schedEmpOptions() + "</select>" +
     "<label>Client</label><select id='schedDayClient' onchange='schedToggleClientName()'>" + schedClientOptions() + "</select>" +
     "<div id='schedDayClientNameWrap' style='display:none'><label>Client name</label><input id='schedDayClientName' type='text' placeholder='Type the client name'></div>" +
-    "<label>Start time</label><input id='schedDayStart' type='text' placeholder='e.g. 9:00am' value='9:00am'>" +
-    "<label>End time</label><input id='schedDayEnd' type='text' placeholder='e.g. 12:00pm' value='12:00pm'>" +
+    "<label>Start time</label><select id='schedDayStart'>" + schedTimeOptions(_defStart) + "</select>" +
+    "<label>End time</label><select id='schedDayEnd'>" + schedTimeOptions(_defEnd) + "</select>" +
     "<label>Kind of clean</label><select id='schedDayType' onchange='schedToggleClientName()'>" +
     "<option value='Training'>Training</option><option value='Regular' selected>Regular</option>" +
     "<option value='Deep clean'>Deep clean</option><option value='Move-in/out'>Move-in/out</option></select>" +
@@ -1955,12 +2003,11 @@ function showSchedCalDay(y, m, d) {
   schedToggleClientName();
   // Restore a saved draft for this day, if there is one — closing the day
   // detail (or the app) without saving never loses a draft.
-  var _draft = schedLoadDraft();
-  if (_draft && _draft.date === dateStr) {
+  if (_hasDraft) {
     if ($("schedDayEmp") && _draft.emp) $("schedDayEmp").value = _draft.emp;
     if ($("schedDayClient") && _draft.client) $("schedDayClient").value = _draft.client;
-    if ($("schedDayStart") && _draft.start) $("schedDayStart").value = _draft.start;
-    if ($("schedDayEnd") && _draft.end) $("schedDayEnd").value = _draft.end;
+    if ($("schedDayStart") && _draft.start) $("schedDayStart").value = schedCanonTime(_draft.start);
+    if ($("schedDayEnd") && _draft.end) $("schedDayEnd").value = schedCanonTime(_draft.end);
     if ($("schedDayType") && _draft.type) $("schedDayType").value = _draft.type;
     if ($("schedDayClientName") && _draft.clientName) $("schedDayClientName").value = _draft.clientName;
     schedToggleClientName();
@@ -2000,6 +2047,71 @@ function schedRemoveShift(i) {
     showSchedCalDay(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
   }
   $("schedStatus").innerHTML = "Shift removed — tap Save schedule to keep it.";
+}
+var schedRepeatIdx = -1; // which listed shift the Repeat panel is for (-1 = closed)
+// REPEAT (Krystal, 2026-11-29): repeat a regular client's shift weekly,
+// every 2 weeks or monthly, as DRAFTS — local only, never published here.
+// Krystal checks them and publishes with Publish all. A date that already
+// has that same shift is skipped, never doubled.
+function schedAddDays(dateStr, days) {
+  var p = String(dateStr).split("-");
+  var dt = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]) + days);
+  return schedDateStr(dt.getFullYear(), dt.getMonth(), dt.getDate());
+}
+function schedAddMonths(dateStr, months) {
+  var p = String(dateStr).split("-");
+  var y = Number(p[0]), m = Number(p[1]) - 1, d = Number(p[2]);
+  var total = y * 12 + m + months;
+  var ny = Math.floor(total / 12), nm = total % 12;
+  var dim = new Date(ny, nm + 1, 0).getDate();
+  return schedDateStr(ny, nm, Math.min(d, dim));
+}
+function schedSameShift(a, b) {
+  return a.Employee === b.Employee && a.Date === b.Date && a.Client === b.Client &&
+    schedCanonTime(a.Start) === schedCanonTime(b.Start) &&
+    schedCanonTime(a.End) === schedCanonTime(b.End) &&
+    (a.Type || "") === (b.Type || "");
+}
+function schedRepeatShift(i) {
+  var s = schedDraft[i];
+  if (!s) return;
+  schedRepeatIdx = i;
+  var p = $("schedRepeatPanel");
+  if (p) p.style.display = "block";
+  var t = $("schedRepeatTitle");
+  if (t) t.textContent = "Repeat: " + s.Employee + " — " + s.Client + ", " + schedFmtDate(s.Date);
+  if ($("schedRepeatFreq")) $("schedRepeatFreq").value = "weekly";
+  if ($("schedRepeatCount")) $("schedRepeatCount").value = "4";
+}
+function schedRepeatCancel() {
+  schedRepeatIdx = -1;
+  var p = $("schedRepeatPanel");
+  if (p) p.style.display = "none";
+}
+function schedCreateRepeats() {
+  var src = schedDraft[schedRepeatIdx];
+  if (!src || !schedDetailDate) return;
+  var freq = $("schedRepeatFreq") ? $("schedRepeatFreq").value : "weekly";
+  var count = parseInt($("schedRepeatCount") ? $("schedRepeatCount").value : "4", 10);
+  if (isNaN(count) || count < 1) count = 1;
+  if (count > 52) count = 52;
+  var created = 0, skipped = 0;
+  for (var k = 1; k <= count; k++) {
+    var d = freq === "monthly" ? schedAddMonths(src.Date, k) : schedAddDays(src.Date, freq === "fortnightly" ? 14 * k : 7 * k);
+    var ns = { Employee: src.Employee, Date: d, Client: src.Client, Start: src.Start, End: src.End, Type: src.Type };
+    if (schedDraft.some(function (s) { return schedSameShift(s, ns); })) { skipped++; continue; }
+    schedDraft.push(ns);
+    created++;
+  }
+  schedRepeatIdx = -1;
+  // Save as a draft (this phone only) so the repeats survive closing the
+  // app — nothing is published by repeating.
+  schedSaveDraft();
+  renderSchedCal();
+  var parts = schedDetailDate.split("-");
+  showSchedCalDay(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+  var freqWord = freq === "weekly" ? "weekly" : freq === "fortnightly" ? "every 2 weeks" : "monthly";
+  $("schedStatus").innerHTML = '<span class="ok">Repeated ' + freqWord + " ×" + count + ": " + created + " new shift" + (created === 1 ? "" : "s") + " saved as drafts — check them, then tap Publish all to publish." + (skipped ? " Skipped " + skipped + " already there." : "") + "</span>";
 }
 function renderSchedCal() {
   var grid = $("schedCalGrid"); if (!grid) return;
@@ -2044,11 +2156,14 @@ function renderSchedCal() {
 function renderScheduleMgr() {
   renderSchedCal();
 }
-$("schedSaveBtn").onclick = function () {
+// Publish the working copy — exactly what Save schedule does: local save
+// first, then one scheduleSave backend post per employee (the backend
+// replaces that employee's rows). Shared by Save schedule and Publish all
+// so the two can never drift apart.
+function schedPublishWorkingCopy() {
   // Local save first: the draft is the whole schedule now.
   schedule = schedDraft.map(function (s) { return { Employee: s.Employee, Date: s.Date, Client: s.Client, Start: s.Start, End: s.End, Type: s.Type }; });
   saveSchedule();
-  schedClearDraft(); // published now — the draft is done
   // Backend: scheduleSave replaces one employee's rows, so save each
   // employee's shifts separately.
   var byEmp = {};
@@ -2060,9 +2175,54 @@ $("schedSaveBtn").onclick = function () {
   Object.keys(byEmp).forEach(function (name) {
     mgrBackendPost({ action: "scheduleSave", employee: name, schedule: byEmp[name] });
   });
-  $("schedStatus").innerHTML = '<span class="ok">Schedule saved.</span>';
   renderScheduleMgr();
+}
+$("schedSaveBtn").onclick = function () {
+  schedPublishWorkingCopy();
+  schedClearDraft(); // published now — the draft is done
+  $("schedStatus").innerHTML = '<span class="ok">Schedule saved.</span>';
 };
+// PUBLISH ALL (Krystal, 2026-11-29): one tap publishes every day with
+// pending changes, instead of opening each day and tapping Save schedule.
+// It publishes exactly what Save schedule does — same local save, same
+// scheduleSave post per employee — just for all the days at once. Days
+// with no pending changes are not published, and when nothing is pending
+// it says so instead of saving.
+function schedFmtDateShort(d) {
+  if (!d) return "";
+  var parts = String(d).split("-");
+  var dt = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+  if (isNaN(dt.getTime())) return d;
+  return dt.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+}
+function schedPendingDates() {
+  // Dates where the working copy differs from the published schedule.
+  // A date counts as pending whether the change came from a saved draft
+  // or from a shift added just now and not yet saved.
+  var dates = {};
+  schedDraft.forEach(function (s) { dates[s.Date] = true; });
+  (schedule || []).forEach(function (s) { dates[schedNormDate(s.Date)] = true; });
+  function sig(list) {
+    return list.map(function (s) { return [s.Employee, s.Client, schedNormTime(s.Start), schedNormTime(s.End), s.Type || ""].join("|"); }).sort().join(";;");
+  }
+  return Object.keys(dates).sort().filter(function (d) {
+    var a = schedDraft.filter(function (s) { return s.Date === d; });
+    var b = (schedule || []).filter(function (s) { return schedNormDate(s.Date) === d; });
+    return sig(a) !== sig(b);
+  });
+}
+function schedPublishAll() {
+  var pending = schedPendingDates();
+  if (!pending.length) {
+    $("schedStatus").innerHTML = "Nothing to publish — everything is already saved.";
+    return;
+  }
+  schedPublishWorkingCopy();
+  schedClearDraft(); // every drafted day was just published
+  var names = pending.map(function (d) { return schedFmtDateShort(d); });
+  $("schedStatus").innerHTML = '<span class="ok">Published ' + names.join(", ") + ".</span>";
+}
+$("schedPublishAllBtn").onclick = schedPublishAll;
 // Random first-time code: 4 digits, 1000–9999, never 0000 or 1234.
 // Any code Krystal sets is temporary — the employee replaces it with
 // their own 4-digit code the first time they sign in.
