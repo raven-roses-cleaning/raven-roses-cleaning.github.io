@@ -43,7 +43,39 @@
   #dueModal .modal-card{max-width:520px;margin:8vh auto 0;background:#fffdf7;border:2px solid #b58900;border-radius:16px;padding:20px;box-shadow:0 8px 32px rgba(0,0,0,.35)}
   #dueModal h3{font-family:"Cormorant Garamond",serif;color:#221f1a;margin-top:0}
   #dueModal ol{padding-left:1.2em} #dueModal li{margin:.5em 0}
-  @media print { button, input, select, textarea, .noprint, #loginOverlay, #signOutBtn { display:none !important; } }
+  /* Print: hide the app chrome. The Print paystub / Print report buttons
+     add a body class first (see printOnly), so only that one section prints. */
+  @media print {
+    button, input, select, textarea, .noprint, #loginOverlay, #signOutBtn, #sectionNav, #watermark { display:none !important; }
+    body { background:#fff !important; }
+    body::before { display:none !important; }
+    body.app-hidden #appContent { filter:none !important; }
+    /* Default print from this app is the paystub + hours only (Krystal's
+       record). This applies to the browser's own print too, so ANY print
+       from the app gives just the paystub — no JS timing involved, which
+       is what kept failing on her Android phone. */
+    section.pay-section { display:none !important; }
+    section[data-section="paystub"] { display:block !important; }
+    section[data-section="paystub"] > h2 { display:none !important; }
+    #draftBanner { display:none !important; }
+    /* CRA report mode (Print this report button): print only the CRA report. */
+    body.print-cra section[data-section="paystub"] { display:none !important; }
+    body.print-cra section[data-section="crareport"] { display:block !important; }
+  }
+  /* Formatted paystub card — black on white, prints cleanly on one page. */
+  #paystubCard{background:#fff;color:#111;border:1.5px solid #111;border-radius:4px;padding:20px 22px;max-width:640px;font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.45}
+  #paystubCard .stub-head{text-align:center;border-bottom:2px solid #111;padding-bottom:10px;margin-bottom:12px}
+  #paystubCard .stub-co{font-family:Georgia,'Times New Roman',serif;font-size:20px;font-weight:700}
+  #paystubCard .stub-title{font-size:15px;font-weight:700;letter-spacing:.18em;margin-top:2px}
+  #paystubCard .stub-meta{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px 16px;margin:0 0 12px}
+  #paystubCard table{width:100%;border-collapse:collapse;margin:0 0 10px}
+  #paystubCard th{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:#444;border-bottom:1px solid #111;padding:4px 6px;text-align:left}
+  #paystubCard th.num,#paystubCard td.num{text-align:right}
+  #paystubCard td{padding:5px 6px;border-bottom:1px solid #ddd;vertical-align:top}
+  #paystubCard tr.total td{font-weight:700;border-top:2px solid #111;border-bottom:2px solid #111;background:#f5f5f5}
+  #paystubCard .stub-net{display:flex;justify-content:space-between;align-items:baseline;border:2px solid #111;border-radius:4px;padding:10px 14px;margin:12px 0;font-size:18px;font-weight:700;background:#f5f5f5}
+  #paystubCard .stub-line{margin:8px 0}
+  #paystubCard .stub-note{font-size:11.5px;color:#444;line-height:1.5;margin:8px 0 0}
   #loginOverlay{position:fixed;inset:0;background:linear-gradient(rgba(247,241,227,.72),rgba(247,241,227,.72)),url('../cream-velvet-roses.jpg') center/cover fixed;z-index:9999;padding:24px;overflow:auto}
   #loginOverlay .login-box{max-width:420px;margin:8vh auto 0;border:2px solid #b58900;border-radius:16px;padding:24px;background:rgba(255,253,247,.97);box-shadow:0 0 0 4px rgba(212,175,55,.25),0 6px 24px rgba(122,92,20,.3)}
   #loginOverlay h1{border-bottom:0;text-align:center;font-size:1.8rem;margin-bottom:.1em}
@@ -79,7 +111,7 @@
   </div>
 </div>
 
-<p style="background:#fff3cd;border:2px solid #b58900;border-radius:8px;padding:12px;font-weight:700">DRAFT — Krystal only, NOT a filing tool yet. Do NOT use this to pay or remit until you check the first pay run against CRA’s Payroll Deductions Online Calculator (PDOC) / T4032 tables and White Rapids Books confirms it. This file does NOT submit anything to CRA, and does NOT store SINs — never enter a SIN here.</p>
+<p id="draftBanner" style="background:#fff3cd;border:2px solid #b58900;border-radius:8px;padding:12px;font-weight:700">DRAFT — Krystal only, NOT a filing tool yet. Do NOT use this to pay or remit until you check the first pay run against CRA’s Payroll Deductions Online Calculator (PDOC) / T4032 tables and White Rapids Books confirms it. This file does NOT submit anything to CRA, and does NOT store SINs — never enter a SIN here.</p>
 <h1><img src="/icon-payroll-192.png" alt="" style="height:40px;width:40px;vertical-align:middle;border-radius:8px;margin-right:6px"> Raven &amp; Roses — Payroll</h1>
 <p class="small">Hours and mileage show up here on their own — no re-typing — once this app is connected to the shared Sheet. Employee apps show <strong>hours, mileage and supplies only — no pay</strong>. Pay is calculated here, and the employee gets a paystub by email from you.</p>
 <div id="backendBanner"></div>
@@ -138,6 +170,11 @@
 <button id="pullRunBtn" class="secondary">Pull this employee + period into the pay run</button>
 <p id="otNote" class="small"></p>
 <p id="trainingNote" class="small" style="font-weight:700"></p>
+<div id="timecardWrap" style="display:none">
+  <h3>Time card — submitted hours</h3>
+  <p class="small">What this employee submitted for this pay period. Read-only — check it before you calculate.</p>
+  <div id="timecardList"></div>
+</div>
 <div class="row">
   <div><label for="hours">Regular hours worked this period (not counting overtime or sick hours below)</label><input id="hours" type="number" step="0.01" min="0" placeholder="e.g. 24"></div>
   <div><label for="rate">Hourly rate ($) — for regular hours</label><select id="rate"><option value="20">Training — $20</option><option value="23" selected>Starting — $23</option><option value="24">After probation — $24</option><option value="24.5">$24.50</option><option value="25">$25</option><option value="25.5">$25.50</option><option value="26">Cap — $26</option></select></div>
@@ -165,7 +202,7 @@
 <p id="sickHint" class="small"></p>
 <div class="row">
   <div><label for="refillHours">Hours where supplies were refilled ($1/hr)</label><input id="refillHours" type="number" step="0.01" min="0" placeholder="Same as hours if refilled every job"></div>
-  <div><label for="vacPct">Vacation pay % — paid on every cheque (default 4%)</label><input id="vacPct" type="number" step="0.1" min="0" value="4"></div>
+  <div><label for="vacPct">Vacation pay % — paid on every cheque (default 4%)</label><input id="vacPct" type="number" step="0.1" min="0" value="4"><p class="small" id="vacPayAmt" style="margin:.2em 0">Vacation pay: $0.00</p></div>
 </div>
 <div class="row">
   <div><label for="mileKm">Mileage payable (km, between clients only)</label><input id="mileKm" type="number" step="0.1" min="0" placeholder="e.g. 42.5"></div>
@@ -211,9 +248,15 @@
 
 <section class="pay-section" data-section="paystub">
 <h2>Paystub — for the employee (copy / print / email)</h2>
-<pre id="paystub">Calculate a pay run above to see the paystub here.</pre>
+<div id="paystubCard"><p class="small">Calculate a pay run above to see the paystub here.</p></div>
+<div id="stubHoursWrap" style="display:none">
+  <h3>Submitted hours — for your records</h3>
+  <p class="small">The hours this paystub is based on. Read-only — same as the time-card list in section 1.</p>
+  <div id="stubHoursList"></div>
+</div>
+<pre id="paystub" style="display:none">Calculate a pay run above to see the paystub here.</pre>
 <button id="copyStubBtn" class="secondary">Copy paystub as text (for email)</button>
-<button id="printStubBtn" class="secondary" onclick="window.print()">Print paystub</button>
+<button id="printStubBtn" class="secondary" onclick="printOnly('print-paystub')">Print paystub</button>
 
 </section>
 
@@ -452,11 +495,41 @@ let entries = JSON.parse(localStorage.getItem(ENTRYKEY) || "[]");
 let mileage = JSON.parse(localStorage.getItem(MILEKEY) || "[]");
 let employeeRates = JSON.parse(localStorage.getItem(RATEKEY) || "{}");
 let employees = [];                          // from backend: [{Name, Role, Rate, Active, Code, Email}]
+// Canonicalise one Employees-tab row: the backend keys rows by the Sheet's
+// exact headers, so match keys case-insensitively and accept common variants
+// (Name/name, Email/email, "Email Address", ...). Without this, a header
+// spelled differently makes the email lookup silently find nothing.
+function normEmployee(r) {
+  if (!r || typeof r !== "object") return null;
+  function pick() {
+    for (var a = 0; a < arguments.length; a++) {
+      var want = String(arguments[a]).toLowerCase();
+      for (var k in r) { if (String(k).toLowerCase() === want && r[k] !== "" && r[k] != null) return r[k]; }
+    }
+    return "";
+  }
+  return {
+    Name: pick("Name", "Employee", "Employee Name"),
+    Email: pick("Email", "E-mail", "Email Address"),
+    Role: pick("Role"),
+    Active: pick("Active"),
+    Rate: pick("Rate", "Hourly Rate"),
+    Code: pick("Code", "Employee Code"),
+    Address: pick("Address", "Home Address"),
+    address: pick("Address", "Home Address"),
+    emergencyContact: pick("EmergencyContact", "Emergency Contact")
+  };
+}
 let timeOff = JSON.parse(localStorage.getItem("ravenTimeOffV1") || "[]");
 let paystubSends = JSON.parse(localStorage.getItem(SENDKEY) || "[]");
 let remittances = JSON.parse(localStorage.getItem(REMITKEY) || "[]");
 let td1Saved = JSON.parse(localStorage.getItem(TD1KEY) || "null");
 let bnSaved = JSON.parse(localStorage.getItem(BNKEY) || "null");
+// Verified CRA numbers (Nov 11, 2026) as the fall-back, so a fresh phone or
+// an empty backend settings reply never wrongly says they are missing.
+// A number Krystal saves herself always wins over the fall-back.
+function effBn() { return (bnSaved && bnSaved.bn) ? bnSaved.bn : "722557212"; }
+function effRp() { return (bnSaved && bnSaved.rp) ? bnSaved.rp : "722557212RP0001"; }
 let craRateSaved = localStorage.getItem(CRAKEY) || "0.73"; // CRA 2026 rate, first 5,000 km (verified Nov 15, 2026); $0.67/km after that.
 const PAYSCHEDKEY = "ravenPayScheduleV1"; // scheduled shifts from the backend (Employee/Date/Client/Type) — used only to price move-in/out hours
 let paySchedule = JSON.parse(localStorage.getItem(PAYSCHEDKEY) || "[]");
@@ -602,7 +675,6 @@ function pullBackendData() {
   return backendJsonp("getData", { name: mgrSession.name, token: mgrSession.token }).then(function (d) {
     if (!d || !d.ok) { $("backendStatus").innerHTML = "Could not pull from the backend: " + esc((d && d.error) || "no reply") + ". The manual JSON import below still works."; return; }
     if (d.entries) entries = mergeByKeyLastWins(entries, d.entries.map(normEntry), function (e) { return [e.name, e.job, e.date, e.in].join("|"); });
-    if (d.schedule) { paySchedule = d.schedule.map(function (r) { return { Employee: r.Employee || r.employee || "", Date: payNormDate(r.Date || r.date || ""), Client: r.Client || r.client || "", Type: r.Type || r.type || "" }; }).filter(function (r) { return r.Employee && r.Date; }); localStorage.setItem(PAYSCHEDKEY, JSON.stringify(paySchedule)); }
     if (d.mileage) mileage = mergeByKey(mileage, d.mileage.map(function (r) {
       return { date: payNormDate(r.Date || r.date), start: r.Start || r.start, end: r.End || r.end,
         km: Number(r.Km || r.km), type: "between", name: r.Employee || r.name };
@@ -612,12 +684,21 @@ function pullBackendData() {
         reason: r.Reason || r.reason || "", status: r.Status || r.status || "PENDING",
         declineReason: r.DeclineReason || r.declineReason || "", created: Date.now() };
     }), function (r) { return [r.name, r.date, r.type].join("|"); });
-    if (d.employees) employees = d.employees;
+    if (d.employees) employees = (Array.isArray(d.employees) ? d.employees : Object.keys(d.employees).map(function (k) { return d.employees[k]; })).map(normEmployee).filter(Boolean);
+    if (d.schedule) { paySchedule = d.schedule.map(function (r) { return { Employee: r.Employee || r.employee || "", Date: payNormDate(r.Date || r.date || ""), Client: r.Client || r.client || "", Type: r.Type || r.type || "" }; }).filter(function (r) { return r.Employee && r.Date; }); localStorage.setItem(PAYSCHEDKEY, JSON.stringify(paySchedule)); }
     if (d.rates) employeeRates = d.rates;
     if (d.craRate !== undefined && d.craRate !== "") { craRateSaved = String(d.craRate); localStorage.setItem(CRAKEY, craRateSaved); }
     if (d.td1Fed) { td1Saved = { fed: Number(d.td1Fed), bc: Number(d.td1Bc || 13216) }; localStorage.setItem(TD1KEY, JSON.stringify(td1Saved)); }
-    if (d.businessNumber !== undefined || d.rpAccount !== undefined) {
-      bnSaved = { bn: d.businessNumber || "", rp: d.rpAccount || "" };
+    // Never let an empty backend settings reply wipe numbers already saved
+    // on this phone: only take a value the backend actually provides, and
+    // keep the saved one for the other. (An empty reply used to blank both
+    // numbers, which is why the CRA report said "(not entered)" while
+    // "What's due" still showed them via its own fall-back.)
+    if ((d.businessNumber !== undefined && d.businessNumber !== "") || (d.rpAccount !== undefined && d.rpAccount !== "")) {
+      bnSaved = {
+        bn: (d.businessNumber !== undefined && d.businessNumber !== "") ? d.businessNumber : ((bnSaved && bnSaved.bn) || ""),
+        rp: (d.rpAccount !== undefined && d.rpAccount !== "") ? d.rpAccount : ((bnSaved && bnSaved.rp) || "")
+      };
       localStorage.setItem(BNKEY, JSON.stringify(bnSaved));
     }
     if (d.paystubSends) paystubSends = mergeByKey(paystubSends, d.paystubSends.map(function (r) {
@@ -639,8 +720,10 @@ function pullBackendData() {
     $("backendStatus").innerHTML = '<span class="ok">Connected to the shared backend.</span> Pulled ' + entries.length + ' time entries, ' + mileage.length + ' mileage trips, ' + employees.length + ' employee(s), ' + paySchedule.length + ' scheduled shifts' + (craRateSaved ? ', CRA rate $' + craRateSaved + '/km' : ', CRA rate not set yet — mileage shows km only') + '.';
     $("pullStatus").textContent = "";
     renderEmailList();
+    renderRuns(); // also refreshes the payout list (fillPayoutDates), which otherwise keeps the pre-login "NO EMAIL ON FILE"
     renderRemitList();
     renderWhatsDue();
+    renderTimecard();
   });
 }
 function showLogin() {
@@ -789,29 +872,6 @@ function currentEmployee() {
 // other. (With one or two employees this is unambiguous; if two employees
 // ever share a first name, use full names everywhere and this still
 // matches exactly.)
-// MOVE-IN/OUT PAY (Krystal, 2026-11-29): one "Move-in/out" kind, $26/hr wage +
-// $1/hr supplies = $27/hr total. Regular hours stay at the run rate. The kind
-// comes from the saved schedule (backend): each clocked entry is matched to
-// its scheduled shift by employee + date. Legacy "Move-in" / "Move-out"
-// count as move-in/out too.
-var MO_RATE = 26;
-function isMoveInOutType(t) {
-  var x = String(t || "").toLowerCase().replace(/[\s\-]/g, "");
-  return x === "movein/out" || x === "movein" || x === "moveout";
-}
-function entryIsMoveInOut(e) {
-  var rows = (paySchedule || []).filter(function (s) { return samePerson(s.Employee, e.name) && s.Date === e.date; });
-  if (!rows.length) return false;
-  var kinds = rows.map(function (s) { return isMoveInOutType(s.Type); });
-  if (kinds.every(function (k) { return k; })) return true;
-  if (kinds.every(function (k) { return !k; })) return false;
-  // Mixed day (both kinds scheduled): match by client/job — the schedule
-  // client label is "Name — Address", so compare the name part only.
-  var job = String(e.job || "").toLowerCase().trim();
-  var hit = rows.filter(function (s) { return String(s.Client || "").toLowerCase().split("—")[0].trim() === job; });
-  if (hit.length) return isMoveInOutType(hit[0].Type);
-  return false; // cannot tell — pay the regular rate, never overpay by guess
-}
 function samePerson(a, b) {
   var x = String(a || "").trim().toLowerCase(), y = String(b || "").trim().toLowerCase();
   if (!x || !y) return false;
@@ -839,6 +899,29 @@ function populateEmployees() {
   if (names.some(function (n) { return samePerson(n, cur); })) sel.value = names.find(function (n) { return samePerson(n, cur); });
   var rate = rateFor(currentEmployee());
   if (rate) $("rate").value = String(rate);
+}
+// MOVE-IN/OUT PAY (Krystal, 2026-11-29): one "Move-in/out" kind, $26/hr wage +
+// $1/hr supplies = $27/hr total. Regular hours stay at the run rate. The kind
+// comes from the saved schedule (backend): each clocked entry is matched to
+// its scheduled shift by employee + date. Legacy "Move-in" / "Move-out"
+// count as move-in/out too.
+var MO_RATE = 26;
+function isMoveInOutType(t) {
+  var x = String(t || "").toLowerCase().replace(/[\s\-]/g, "");
+  return x === "movein/out" || x === "movein" || x === "moveout";
+}
+function entryIsMoveInOut(e) {
+  var rows = (paySchedule || []).filter(function (s) { return samePerson(s.Employee, e.name) && s.Date === e.date; });
+  if (!rows.length) return false;
+  var kinds = rows.map(function (s) { return isMoveInOutType(s.Type); });
+  if (kinds.every(function (k) { return k; })) return true;
+  if (kinds.every(function (k) { return !k; })) return false;
+  // Mixed day (both kinds scheduled): match by client/job — the schedule
+  // client label is "Name — Address", so compare the name part only.
+  var job = String(e.job || "").toLowerCase().trim();
+  var hit = rows.filter(function (s) { var c = String(s.Client || "").toLowerCase(); return c.split("\u2014")[0].trim() === job || c.trim() === job; });
+  if (hit.length) return isMoveInOutType(hit[0].Type);
+  return false; // cannot tell — pay the regular rate, never overpay by guess
 }
 function splitOvertime(dayHoursList) {
   // dayHoursList: [{date, hours}] for non-training entries in the period.
@@ -868,6 +951,82 @@ function splitOvertime(dayHoursList) {
   });
   return { regular: r2(regular), ot15: r2(ot15), ot20: r2(ot20),
     note: "Split from the time card: " + perDay.map(function (d) { return d.date + " " + (d.regular + d.ot15 + d.ot20).toFixed(2) + "h (reg " + d.regular.toFixed(2) + ", 1.5× " + d.ot15.toFixed(2) + ", 2× " + d.ot20.toFixed(2) + ")"; }).join("; ") + "." + weeklyNote };
+}
+// Format a clock-in/out value as a readable time. Backend values are epoch
+// milliseconds (numbers or numeric strings); older imports may be "8:57 AM"
+// strings or Sheets serial fractions. Anything unparseable is shown as-is.
+function fmtClock(v) {
+  if (v == null || v === "") return "—";
+  if (typeof v === "number" || /^\d+(\.\d+)?$/.test(String(v).trim())) {
+    var n = Number(v);
+    if (n > 1e12) { // epoch ms
+      var d = new Date(n);
+      if (!isNaN(d.getTime())) return d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+    }
+    if (n > 0 && n < 1) { // Sheets serial fraction of a day
+      var mins = Math.round(n * 24 * 60);
+      var h = Math.floor(mins / 60), m = mins % 60;
+      var ap = h >= 12 ? "PM" : "AM"; var hh = h % 12; if (hh === 0) hh = 12;
+      return hh + ":" + String(m).padStart(2, "0") + " " + ap;
+    }
+    return String(v);
+  }
+  var s = String(v).trim();
+  var m = s.match(/^(\d{1,2}):(\d{2})(?::\d{2})?\s*([AP]M)?/i);
+  if (m) { var hh2 = parseInt(m[1], 10); var ap2 = m[3] ? m[3].toUpperCase() : (hh2 >= 12 ? "PM" : "AM"); if (!m[3]) { if (hh2 > 12) hh2 -= 12; if (hh2 === 0) hh2 = 12; } return hh2 + ":" + m[2] + " " + ap2; }
+  var d2 = new Date(s);
+  if (!isNaN(d2.getTime())) return d2.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  return s;
+}
+// Short day label for the time-card list, e.g. "Thu Nov 12".
+function fmtDay(iso) {
+  var d = new Date(String(iso) + "T12:00:00");
+  if (isNaN(d.getTime())) return String(iso);
+  var days = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+  var months = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+  return days[d.getDay()] + " " + months[d.getMonth()] + " " + d.getDate();
+}
+// Time-card review list — shows the submitted shifts for the picked employee
+// and period so Krystal can confirm them before calculating. Read-only.
+// Only complete rows (clock-out present, hours > 0) are shown; the empty
+// clock-in rows the backend writes are never listed. Reads the same
+// `entries` array the pull uses, so the totals match the pull exactly.
+function renderTimecard() {
+  var wrap = $("timecardWrap"), list = $("timecardList");
+  if (!wrap || !list) return;
+  var emp = currentEmployee();
+  var start = $("ppStart").value, end = $("ppEnd").value;
+  // The paystub section carries the same submitted-hours list so it prints
+  // with the paystub (Krystal's records). Both lists are fed from this one
+  // function, so they always agree.
+  var stubWrap = $("stubHoursWrap"), stubList = $("stubHoursList");
+  if (!emp || !start || !end) {
+    wrap.style.display = "none"; list.innerHTML = "";
+    if (stubWrap) stubWrap.style.display = "none";
+    if (stubList) stubList.innerHTML = "";
+    return;
+  }
+  var rows = entries.filter(function (e) {
+    return samePerson(e.name, emp) && e.date >= start && e.date <= end && e.out && (e.hours || 0) > 0;
+  }).sort(function (a, b) { return (a.date < b.date ? -1 : a.date > b.date ? 1 : (a.in || 0) - (b.in || 0)); });
+  var html;
+  if (!rows.length) {
+    html = "<p class='small'>No submitted hours for " + esc(emp) + " in " + esc(start) + " to " + esc(end) + " yet.</p>";
+  } else {
+    var regH = 0, trnH = 0;
+    var body = rows.map(function (e) {
+      var h = e.hours || 0;
+      if (e.training) trnH += h; else regH += h;
+      return "<tr><td>" + esc(fmtDay(e.date)) + "</td><td>" + esc(e.job || "") + "</td><td>" + esc(fmtClock(e.in)) + "</td><td>" + esc(fmtClock(e.out)) + "</td><td style='text-align:right'>" + h.toFixed(2) + "</td><td>" + (e.training ? "Training" : "Regular") + "</td></tr>";
+    }).join("");
+    var tot = regH + trnH;
+    var splitTxt = (regH ? regH.toFixed(2) + " regular" : "") + (regH && trnH ? " + " : "") + (trnH ? trnH.toFixed(2) + " training" : "");
+    html = "<table><thead><tr><th>Date</th><th>Job</th><th>In</th><th>Out</th><th style='text-align:right'>Hours</th><th>Type</th></tr></thead><tbody>" + body + "</tbody><tfoot><tr><td colspan='4'><strong>Total submitted</strong></td><td style='text-align:right'><strong>" + tot.toFixed(2) + "</strong></td><td><strong>" + splitTxt + "</strong></td></tr></tfoot></table>";
+  }
+  list.innerHTML = html;
+  wrap.style.display = "";
+  if (stubWrap) stubWrap.style.display = "";
+  if (stubList) stubList.innerHTML = html;
 }
 $("pullRunBtn").onclick = function () {
   var emp = currentEmployee();
@@ -915,6 +1074,8 @@ $("pullRunBtn").onclick = function () {
   var moTotal = moSplit.regular + moSplit.ot15 + moSplit.ot20;
   var schedNote = (!paySchedule.length && regular.length) ? " No schedule was pulled from the backend, so move-in/out hours could not be priced — all hours are at the regular rate. Pull from the backend first, then pull the run again." : "";
   $("pullStatus").textContent = "Pulled for " + emp + ": " + inPeriod.length + " clocked entries (" + split.regular.toFixed(2) + " regular hrs, " + split.ot15.toFixed(2) + " hrs at 1.5×, " + split.ot20.toFixed(2) + " hrs at 2×" + (moTotal > 0 ? "; move-in/out " + moTotal.toFixed(2) + " hrs (" + moSplit.regular.toFixed(2) + " reg, " + moSplit.ot15.toFixed(2) + " at 1.5×, " + moSplit.ot20.toFixed(2) + " at 2×)" : "") + "), " + km.toFixed(1) + " payable km. Check the fields, then Calculate." + schedNote;
+  renderTimecard();
+  updateVacPayAmt();
 };
 $("pullBtn").onclick = function () {
   if (!BACKEND_ENABLED) { $("pullStatus").textContent = "The backend is not connected yet — use the time-card JSON import below instead."; return; }
@@ -926,7 +1087,12 @@ $("empName").addEventListener("change", function () {
   var rate = rateFor($("empName").value);
   if (rate) $("rate").value = String(rate);
   fillYtdFromRuns();
+  renderTimecard();
 });
+// Keep the time-card list in step when the employee or period changes.
+$("ppStart").addEventListener("change", renderTimecard);
+$("ppEnd").addEventListener("change", renderTimecard);
+$("empNameOther").addEventListener("input", renderTimecard);
 function applySavedSettings() {
   if (td1Saved) { $("td1Fed").value = td1Saved.fed; $("td1Bc").value = td1Saved.bc; }
   // Business number + RP account, verified Nov 11, 2026 (Krystal's CRA screenshots):
@@ -960,6 +1126,36 @@ $("td1SaveBtn").onclick = function () {
   $("td1Status").innerHTML = '<span class="ok">TD1 claim amounts saved: federal $' + fed.toLocaleString() + ', BC $' + bc.toLocaleString() + '.</span>';
 };
 
+// Vacation-pay dollar display next to the % field — read-only, so Krystal
+// can see what the % works out to while filling in the run. Same maths as
+// calculate(); this only displays, it never changes a figure. Shows $0.00
+// until there are hours to pay on.
+function updateVacPayAmt() {
+  var el = $("vacPayAmt"); if (!el) return;
+  var hours = parseFloat($("hours").value) || 0;
+  var rate = parseFloat($("rate").value) || 0;
+  var trainHours = parseFloat($("trainHours").value) || 0;
+  var ot15 = parseFloat($("ot15").value) || 0;
+  var ot20 = parseFloat($("ot20").value) || 0;
+  var statPayIn = parseFloat($("statPay").value) || 0;
+  var sickHours = parseFloat($("sickHours").value) || 0;
+  var refillH = parseFloat($("refillHours").value);
+  var refillHours = isNaN(refillH) ? hours : refillH;
+  var vacPct = parseFloat($("vacPct").value) || 0;
+  var moHours = parseFloat($("moHours").value) || 0;
+  var moOt15 = parseFloat($("moOt15").value) || 0;
+  var moOt20 = parseFloat($("moOt20").value) || 0;
+  var hoursPay = hours * rate + moHours * 26 + moOt15 * 26 * 1.5 + moOt20 * 26 * 2 + trainHours * 20 + ot15 * rate * 1.5 + ot20 * rate * 2 + sickHours * rate + statPayIn;
+  var vacPay = (hoursPay + refillHours * 1) * vacPct / 100;
+  el.textContent = "Vacation pay: " + money(vacPay);
+}
+// Keep the display live as the pay fields are edited.
+["hours","rate","trainHours","ot15","ot20","moHours","moOt15","moOt20","statPay","sickHours","refillHours","vacPct"].forEach(function (id) {
+  var el = $(id); if (!el) return;
+  el.addEventListener("input", updateVacPayAmt);
+  el.addEventListener("change", updateVacPayAmt);
+});
+
 // ============================================================================
 // CALCULATE — the draft's maths, unchanged (2026 rates from the draft +
 // checklist section F). Verified against the draft file line by line.
@@ -983,6 +1179,7 @@ function calculate(){
   const hoursPay = hours * rate + moPay + trainHours * 20 + ot15 * rate * 1.5 + ot20 * rate * 2 + sickHours * rate + statPayIn;
   const refillPay = refillHours * 1;
   const vacPay = (hoursPay + refillPay) * vacPct / 100;
+  updateVacPayAmt();
   const gross = r2(hoursPay + refillPay + vacPay);
   const ytdGross = parseFloat($("ytdGross").value) || 0;
   const ytdCpp = parseFloat($("ytdCpp").value) || 0;
@@ -1044,6 +1241,7 @@ function calculate(){
     ytdGrossAfter: r2(ytdGross + gross), ytdCppAfter: r2(ytdCpp + cpp), ytdCpp2After: r2(ytdCpp2 + cpp2), ytdEiAfter: r2(ytdEi + ei), ytdTaxAfter: r2(ytdTax + incomeTax)
   };
   $("paystub").textContent = paystubText(lastCalc);
+  $("paystubCard").innerHTML = paystubHTML(lastCalc);
   $("remit").textContent = [
     "Remittance for this pay run — to CRA, NOT submitted by this app:",
     "  Employee income tax withheld: " + money(incomeTax) + " (federal " + money(fed) + " + BC " + money(bc) + ")",
@@ -1059,39 +1257,143 @@ function calculate(){
   renderEmailList();
   return lastCalc;
 }
-// One paystub-text builder, used by the on-screen paystub AND by the
-// paystub emails — so what Krystal sees is exactly what the employee gets.
+// Print one section only. The body class alone was NOT enough on Krystal's
+// Android phone — the print dialog still captured all 17 sections (8 pages).
+// So this now hides every other section with an inline style (a direct DOM
+// change, not just a class) and forces a synchronous reflow before calling
+// window.print(), so the print snapshot really only contains the one section.
+// Restores everything when the print dialog closes (afterprint), with a 60s
+// fallback so the hiding can never stick and blank the app on screen.
+function printOnly(cls) {
+  var target = cls === "print-paystub" ? "paystub" : "crareport";
+  var secs = document.querySelectorAll("section.pay-section");
+  var hidden = [];
+  secs.forEach(function (s) {
+    if (s.getAttribute("data-section") !== target) {
+      hidden.push(s);
+      s.style.display = "none";
+    }
+  });
+  document.body.classList.add(cls);
+  // Force a synchronous reflow so the hidden sections are really gone
+  // before the print dialog snapshots the page (Android Chrome).
+  void document.body.offsetHeight;
+  var done = function () {
+    document.body.classList.remove(cls);
+    hidden.forEach(function (s) { s.style.display = ""; });
+    window.removeEventListener("afterprint", done);
+  };
+  window.addEventListener("afterprint", done);
+  setTimeout(done, 60000);
+  window.print();
+}
+// Plain-text paystub, used by "Copy paystub as text" AND by the paystub
+// emails (backend text field + mailto body) — email can only carry plain
+// text, so this is what the employee receives by email. Same figures as
+// the formatted card below.
 // Built per employee from that employee's own saved run only: no other
 // employee's name, hours or pay ever appears in it.
 function paystubText(c) {
-  return [
-    "Raven & Roses Cleaning Co. — PAYSTUB (DRAFT — verify against CRA PDOC before paying)",
-    "Employee: " + c.emp,
-    (c.address ? "Address: " + c.address : ""),
-    "Pay period: " + (c.ppStart || "?") + " to " + (c.ppEnd || "?") + "  |  Pay date: " + (c.payDate || "?"),
-    "",
-    "Hours: " + c.hours.toFixed(2) + " regular × $" + c.rate.toFixed(2) + ((c.moHours || 0) ? " + " + c.moHours.toFixed(2) + " hrs move-in/out × $26.00" : "") + ((c.moOt15 || 0) ? " + " + c.moOt15.toFixed(2) + " hrs move-in/out overtime at 1.5×" : "") + ((c.moOt20 || 0) ? " + " + c.moOt20.toFixed(2) + " hrs move-in/out overtime at 2×" : "") + (c.trainHours ? " + " + c.trainHours.toFixed(2) + " hrs training × $20.00" : "") + (c.ot15 ? " + " + c.ot15.toFixed(2) + " hrs overtime at 1.5×" : "") + (c.ot20 ? " + " + c.ot20.toFixed(2) + " hrs overtime at 2×" : "") + (c.sickHours ? " + " + c.sickHours.toFixed(2) + " hrs paid sick" : "") + (c.statPay ? " + stat holiday pay " + money(c.statPay) : "") + " = " + money(c.hoursPay),
-    "Paid by: e-transfer, morning of payday",
-    "Supply-refill pay: " + c.refillHours.toFixed(2) + " hrs × $1.00 = " + money(c.refillPay),
-    (c.vacPct ? "Vacation pay, paid on every cheque (" + c.vacPct + "%): " + money(c.vacPay) : ""),
-    "GROSS PAY: " + money(c.gross),
-    "",
-    "Deductions:",
-    "  CPP: " + money(c.cpp),
-    "  CPP2: " + money(c.cpp2),
-    "  EI: " + money(c.ei),
-    "  Federal income tax (est.): " + money(c.fed),
-    "  BC income tax (est.): " + money(c.bc),
-    "  Total income tax (est.): " + money(c.incomeTax),
-    (c.otherDed ? "  Other deductions: " + money(c.otherDed) : ""),
-    "",
-    "NET PAY: " + money(c.net),
-    (c.milePay ? "Mileage reimbursement (separate, non-taxable at CRA rate): " + c.mileKm.toFixed(1) + " km = " + money(c.milePay) + " — included in net above, NOT in gross / CPP / EI / tax." : "Mileage: none this run, or CRA rate not entered."),
-    "",
-    "Year-to-date after this run: Gross " + money(c.ytdGrossAfter) + " | CPP " + money(c.ytdCppAfter) + " | CPP2 " + money(c.ytdCpp2After) + " | EI " + money(c.ytdEiAfter) + " | Income tax " + money(c.ytdTaxAfter),
-    "",
-    "This is an estimate. Income tax uses 2026 federal + BC brackets, basic TD1 claims entered, Canada employment amount, and base CPP/EI credits. It does not include other TD1 credits, bonuses, or taxable benefits. Check it against CRA PDOC before paying."
-  ].filter(function (x) { return x !== ""; }).join("\n");
+  function pad(s, w) { s = String(s); while (s.length < w) s += " "; return s; }
+  function row(label, amt) { return pad(label, 40) + money(amt); }
+  var lines = [];
+  lines.push("RAVEN & ROSES CLEANING CO. — PAYSTUB");
+  lines.push("Employee: " + c.emp);
+  if (c.address) lines.push("Address: " + c.address);
+  lines.push("Pay period: " + (c.ppStart || "?") + " to " + (c.ppEnd || "?") + "  |  Pay date: " + (c.payDate || "?"));
+  lines.push("");
+  lines.push("EARNINGS");
+  if (c.hours) lines.push(row("  Regular (" + c.hours.toFixed(2) + " hrs x $" + c.rate.toFixed(2) + ")", r2(c.hours * c.rate)));
+  if (c.moHours) lines.push(row("  Move-in/out (" + c.moHours.toFixed(2) + " hrs x $26.00)", r2(c.moHours * 26)));
+  if (c.moOt15) lines.push(row("  Move-in/out overtime 1.5x (" + c.moOt15.toFixed(2) + " hrs)", r2(c.moOt15 * 26 * 1.5)));
+  if (c.moOt20) lines.push(row("  Move-in/out overtime 2x (" + c.moOt20.toFixed(2) + " hrs)", r2(c.moOt20 * 26 * 2)));
+  if (c.trainHours) lines.push(row("  Training (" + c.trainHours.toFixed(2) + " hrs x $20.00)", r2(c.trainHours * 20)));
+  if (c.ot15) lines.push(row("  Overtime 1.5x (" + c.ot15.toFixed(2) + " hrs)", r2(c.ot15 * c.rate * 1.5)));
+  if (c.ot20) lines.push(row("  Overtime 2x (" + c.ot20.toFixed(2) + " hrs)", r2(c.ot20 * c.rate * 2)));
+  if (c.sickHours) lines.push(row("  Paid sick (" + c.sickHours.toFixed(2) + " hrs)", r2(c.sickHours * c.rate)));
+  if (c.statPay) lines.push(row("  Statutory holiday pay", c.statPay));
+  if (c.refillPay) lines.push(row("  Supply-refill pay (" + c.refillHours.toFixed(2) + " hrs x $1.00)", c.refillPay));
+  if (c.vacPay) lines.push(row("  Vacation pay (" + c.vacPct + "%)", c.vacPay));
+  lines.push(row("  GROSS PAY", c.gross));
+  lines.push("");
+  lines.push("DEDUCTIONS");
+  lines.push(row("  CPP", c.cpp));
+  lines.push(row("  CPP2", c.cpp2));
+  lines.push(row("  EI", c.ei));
+  lines.push(row("  Federal income tax (est.)", c.fed));
+  lines.push(row("  BC income tax (est.)", c.bc));
+  lines.push(row("  Total income tax (est.)", c.incomeTax));
+  if (c.otherDed) lines.push(row("  Other deductions", c.otherDed));
+  lines.push(row("  Total deductions", r2(c.cpp + c.cpp2 + c.ei + c.incomeTax + (c.otherDed || 0))));
+  lines.push("");
+  lines.push(row("NET PAY", c.net));
+  lines.push("");
+  lines.push("Paid by: e-transfer, morning of payday");
+  if (c.milePay) lines.push("Mileage reimbursement: " + c.mileKm.toFixed(1) + " km x " + money(c.craRate) + " = " + money(c.milePay) + " — included in net pay above, NOT in gross / CPP / EI / tax.");
+  lines.push("");
+  lines.push("Year-to-date after this run: Gross " + money(c.ytdGrossAfter) + " | CPP " + money(c.ytdCppAfter) + " | CPP2 " + money(c.ytdCpp2After) + " | EI " + money(c.ytdEiAfter) + " | Income tax " + money(c.ytdTaxAfter));
+  return lines.join("\n");
+}
+// Formatted HTML paystub — what the employee sees on screen and in print.
+// Built from one employee's own saved run only: no other employee's name,
+// hours or pay ever appears. Year-to-date is tracked by the app for gross
+// pay, CPP, CPP2, EI and total income tax only — other lines show "—".
+function paystubHTML(c) {
+  var regPay = r2(c.hours * c.rate);
+  var trainPay = r2(c.trainHours * 20);
+  var ot15Pay = r2(c.ot15 * c.rate * 1.5);
+  var ot20Pay = r2(c.ot20 * c.rate * 2);
+  var sickPay = r2(c.sickHours * c.rate);
+  var statPay = r2(c.statPay || 0);
+  var totalDed = r2(c.cpp + c.cpp2 + c.ei + c.incomeTax + (c.otherDed || 0));
+  var e = "";
+  function erow(label, hrs, rate, amt) {
+    e += "<tr><td>" + label + "</td><td class=\"num\">" + hrs + "</td><td class=\"num\">" + rate + "</td><td class=\"num\">" + money(amt) + "</td><td class=\"num\">\u2014</td></tr>";
+  }
+  if (c.hours) erow("Regular", c.hours.toFixed(2) + " hrs", money(c.rate), regPay);
+  if (c.moHours) erow("Move-in/out", c.moHours.toFixed(2) + " hrs", "$26.00", r2(c.moHours * 26));
+  if (c.moOt15) erow("Move-in/out overtime (1.5\u00d7)", c.moOt15.toFixed(2) + " hrs", money(26 * 1.5), r2(c.moOt15 * 26 * 1.5));
+  if (c.moOt20) erow("Move-in/out overtime (2\u00d7)", c.moOt20.toFixed(2) + " hrs", money(26 * 2), r2(c.moOt20 * 26 * 2));
+  if (c.trainHours) erow("Training", c.trainHours.toFixed(2) + " hrs", "$20.00", trainPay);
+  if (c.ot15) erow("Overtime (1.5\u00d7)", c.ot15.toFixed(2) + " hrs", money(c.rate * 1.5), ot15Pay);
+  if (c.ot20) erow("Overtime (2\u00d7)", c.ot20.toFixed(2) + " hrs", money(c.rate * 2), ot20Pay);
+  if (c.sickHours) erow("Paid sick", c.sickHours.toFixed(2) + " hrs", money(c.rate), sickPay);
+  if (c.statPay) erow("Statutory holiday pay", "\u2014", "\u2014", statPay);
+  if (c.refillPay) erow("Supply-refill pay", c.refillHours.toFixed(2) + " hrs", "$1.00", c.refillPay);
+  if (c.vacPay) erow("Vacation pay (" + c.vacPct + "%)", "\u2014", "\u2014", c.vacPay);
+  var d = "";
+  function drow(label, amt, ytd) {
+    d += "<tr><td>" + label + "</td><td class=\"num\">" + money(amt) + "</td><td class=\"num\">" + ytd + "</td></tr>";
+  }
+  drow("CPP", c.cpp, money(c.ytdCppAfter));
+  drow("CPP2", c.cpp2, money(c.ytdCpp2After));
+  drow("EI", c.ei, money(c.ytdEiAfter));
+  drow("Federal income tax", c.fed, "\u2014");
+  drow("BC income tax", c.bc, "\u2014");
+  drow("Total income tax", c.incomeTax, money(c.ytdTaxAfter));
+  if (c.otherDed) drow("Other deductions", c.otherDed, "\u2014");
+  var mile = c.milePay
+    ? "Mileage reimbursement: " + c.mileKm.toFixed(1) + " km \u00d7 " + money(c.craRate) + " = " + money(c.milePay) + " \u2014 included in net pay above, not in gross pay, CPP, EI or tax."
+    : "";
+  return "" +
+  "<div class=\"stub-head\">" +
+    "<div class=\"stub-co\">Raven &amp; Roses Cleaning Co.</div>" +
+    "<div class=\"stub-title\">PAYSTUB</div>" +
+  "</div>" +
+  "<div class=\"stub-meta\">" +
+    "<div><strong>Employee:</strong> " + esc(c.emp) + (c.address ? "<br><strong>Address:</strong> " + esc(c.address) : "") + "</div>" +
+    "<div><strong>Pay period:</strong> " + esc(c.ppStart || "?") + " to " + esc(c.ppEnd || "?") + "<br><strong>Pay date:</strong> " + esc(c.payDate || "?") + "</div>" +
+  "</div>" +
+  "<table><thead><tr><th>Earnings</th><th class=\"num\">Hours</th><th class=\"num\">Rate</th><th class=\"num\">Current</th><th class=\"num\">Year-to-date</th></tr></thead><tbody>" +
+    e +
+    "<tr class=\"total\"><td>Gross pay</td><td class=\"num\"></td><td class=\"num\"></td><td class=\"num\">" + money(c.gross) + "</td><td class=\"num\">" + money(c.ytdGrossAfter) + "</td></tr>" +
+  "</tbody></table>" +
+  "<table><thead><tr><th>Deductions</th><th class=\"num\">Current</th><th class=\"num\">Year-to-date</th></tr></thead><tbody>" +
+    d +
+    "<tr class=\"total\"><td>Total deductions</td><td class=\"num\">" + money(totalDed) + "</td><td class=\"num\"></td></tr>" +
+  "</tbody></table>" +
+  "<div class=\"stub-net\"><span>NET PAY</span><span>" + money(c.net) + "</span></div>" +
+  "<p class=\"stub-line\">Paid by e-transfer, morning of payday." + (mile ? " " + esc(mile) : "") + "</p>";
 }
 $("calcBtn").onclick = calculate;
 $("copyStubBtn").onclick = async () => {
@@ -1341,27 +1643,59 @@ window.clearNh = function () {
 };
 $("nhLoadBtn").onclick = renderNhList;
 $("nhName").addEventListener("keydown", function (e) { if (e.key === "Enter") renderNhList(); });
-window.deleteRun = function (i, btn) {
+// Load a saved pay run back into the pay run form, exactly as saved, and
+// show its paystub — so Krystal can see, print or email a saved paystub
+// without re-pulling or re-entering anything. Saved runs are financial
+// records: there is deliberately no way to delete one from this app.
+// YTD-before is derived (YTD-after minus this run) so the CPP/EI caps
+// recompute exactly as they did when the run was saved.
+window.viewRun = function (i) {
   var r = runs[i]; if (!r) return;
-  // Two-tap in-page confirm (no native popup, so it works on phones and in any browser):
-  // first tap arms the button, second tap deletes that one run only.
-  if (!btn || btn.getAttribute("data-armed") !== "1") {
-    if (btn) { btn.setAttribute("data-armed", "1"); btn.textContent = "Tap again to confirm delete"; btn.style.background = "#8b0000"; btn.style.color = "#fff"; }
-    return;
-  }
-  runs.splice(i, 1);
-  localStorage.setItem(KEY, JSON.stringify(runs));
-  renderRuns();
+  var n2 = function (v) { return (v == null || isNaN(Number(v))) ? "" : String(Number(v)); };
+  // Employee: pick the matching dropdown option, or type it in the
+  // free-text box when it is not in the list.
+  var sel = $("empName"), found = null;
+  for (var o = 0; o < sel.options.length; o++) { if (samePerson(sel.options[o].value, r.emp)) { found = sel.options[o].value; break; } }
+  if (found) { sel.value = found; $("empNameOther").value = ""; }
+  else { sel.value = ""; $("empNameOther").value = r.emp || ""; }
+  $("ppStart").value = r.ppStart || "";
+  $("ppEnd").value = r.ppEnd || "";
+  $("payDate").value = r.payDate || "";
+  $("freq").value = String(r.freq || 26);
+  $("hours").value = n2(r.hours);
+  $("rate").value = n2(r.rate);
+  $("trainHours").value = n2(r.trainHours);
+  $("ot15").value = n2(r.ot15);
+  $("ot20").value = n2(r.ot20);
+  $("moHours").value = n2(r.moHours);
+  $("moOt15").value = n2(r.moOt15);
+  $("moOt20").value = n2(r.moOt20);
+  $("statPay").value = n2(r.statPay);
+  $("sickHours").value = n2(r.sickHours);
+  $("refillHours").value = n2(r.refillHours);
+  $("vacPct").value = n2(r.vacPct);
+  $("mileKm").value = n2(r.mileKm);
+  if (r.craRate != null) $("craRate").value = String(r.craRate);
+  $("otherDed").value = n2(r.otherDed);
+  $("ytdGross").value = n2((r.ytdGrossAfter || 0) - (r.gross || 0));
+  $("ytdCpp").value = n2((r.ytdCppAfter || 0) - (r.cpp || 0));
+  $("ytdCpp2").value = n2((r.ytdCpp2After || 0) - (r.cpp2 || 0));
+  $("ytdEi").value = n2((r.ytdEiAfter || 0) - (r.ei || 0));
+  $("ytdTax").value = n2((r.ytdTaxAfter || 0) - (r.incomeTax || 0));
+  // TD1 stays as saved in settings — the run does not store it.
+  calculate();
+  renderTimecard();
+  updateVacPayAmt();
   renderEmailList();
-  renderCraReport();
-  renderWhatsDue();
+  var sec = document.querySelector('section[data-section="paystub"]');
+  if (sec) sec.scrollIntoView({behavior:"smooth"});
 };
 function renderRuns(){
   if (!runs.length) { $("runs").innerHTML = "<p class='small'>No saved pay runs yet.</p>"; renderT4(); fillPayoutDates(); return; }
   var byMonth = monthlyTotals();
   renderT4();
   fillPayoutDates();
-  $("runs").innerHTML = runs.map((r,i) => "<div class='card'><strong>" + esc(r.emp) + "</strong> — " + (r.ppStart||"?") + " to " + (r.ppEnd||"?") + ", pay date " + (r.payDate||"?") + "<br>Gross " + money(r.gross) + " | CPP " + money(r.cpp) + " | CPP2 " + money(r.cpp2) + " | EI " + money(r.ei) + " | Tax " + money(r.incomeTax) + " | Net " + money(r.net) + " | Remit " + money(r.remitTotal) + "<br><button class='secondary smallbtn' onclick='deleteRun(" + i + ", this)'>Delete this run</button></div>").join("") +
+  $("runs").innerHTML = runs.map((r,i) => "<div class='card'><strong>" + esc(r.emp) + "</strong> — " + (r.ppStart||"?") + " to " + (r.ppEnd||"?") + ", pay date " + (r.payDate||"?") + "<br>Gross " + money(r.gross) + " | CPP " + money(r.cpp) + " | CPP2 " + money(r.cpp2) + " | EI " + money(r.ei) + " | Tax " + money(r.incomeTax) + " | Net " + money(r.net) + " | Remit " + money(r.remitTotal) + "<br><button class='secondary smallbtn' onclick='viewRun(" + i + ")'>View paystub</button></div>").join("") +
     "<h3>Monthly remittance totals (for PD7A / CRA payment)</h3>" + Object.keys(byMonth).sort().map(m => { const b = byMonth[m]; return "<div class='card'><strong>" + m + "</strong> — " + b.runs + " run(s), gross " + money(b.gross) + ", net " + money(b.net) + "<br>Remit total " + money(b.remit) + " (tax " + money(b.tax) + " + employee CPP " + money(b.cpp) + " + CPP2 " + money(b.cpp2) + " + EI " + money(b.ei) + " + employer CPP " + money(b.empCpp) + " + employer EI " + money(b.empEi) + ")<br>Due (regular): 15th of the month after " + m + "</div>"; }).join("");
 }
 $("saveRunBtn").onclick = () => {
@@ -1430,8 +1764,8 @@ function employeeEmail(name) {
   // Same first-name/full-name matching as the time card (see samePerson):
   // a run saved under a first name must find the Employees-tab email for
   // that person's full name, or the paystub would never send.
-  var e = employees.find(function (x) { return samePerson(x.Name, name); });
-  return e ? String(e.Email || "").trim() : "";
+  var e = employees.find(function (x) { return samePerson(x.Name || x.name, name); });
+  return e ? String(e.Email || e.email || "").trim() : "";
 }
 function sendRecordFor(emp, start, end) {
   return paystubSends.find(function (s) { return s.employee === emp && s.periodStart === start && s.periodEnd === end; });
@@ -1526,8 +1860,8 @@ function craReportText(month, b, rpBlank) {
     "Raven & Roses Cleaning Co. — CRA Source Deductions Remittance",
     "Remittance period: " + monthName(month) + " (" + month + ")",
     "Due date: " + dueDateForMonth(month) + " (15th of the following month — regular / new remitter; confirm your remitter type with CRA)",
-    "Business number: " + ((bnSaved && bnSaved.bn) ? bnSaved.bn : "(not entered)"),
-    "Payroll (RP) account number: " + ((bnSaved && bnSaved.rp) ? bnSaved.rp : "(not entered)"),
+    "Business number: " + effBn(),
+    "Payroll (RP) account number: " + effRp(),
     ""
   ];
   if (rpBlank) lines.push("*** Payroll (RP) account number not entered yet — enter 722557212RP0001 in “Monthly CRA remittance report” so CRA can match the payment. ***", "");
@@ -1556,7 +1890,7 @@ window.craCopyReport = function () {
     navigator.clipboard.writeText(t).then(function () { alert("Remittance report copied."); }, function () { alert("Copy not available — select the report above and copy it manually."); });
   } else { alert("Copy not available — select the report above and copy it manually."); }
 };
-window.craPrintReport = function () { window.print(); };
+window.craPrintReport = function () { printOnly('print-cra'); };
 function renderCraReport() {
   var month = $("craMonth").value;
   var box = $("craReport");
@@ -1570,7 +1904,7 @@ function renderCraReport() {
   if (!b) {
     box.innerHTML = "<p class='small'>No saved pay runs for " + esc(monthName(month)) + " yet — save the month's pay runs first, then this report fills in from them.</p>";
   } else {
-    var rpBlank = !(bnSaved && bnSaved.rp);
+    var rpBlank = !effRp();
     var txt = craReportText(month, b, rpBlank);
     box.innerHTML =
       (rpBlank ? "<p class='warn' style='border:2px solid #b00020;border-radius:8px;padding:10px'><strong>Payroll (RP) account number not entered yet.</strong> Enter 722557212RP0001 in “Your CRA numbers” below so CRA can match the payment.</p>" : "") +
@@ -1743,10 +2077,10 @@ function renderWhatsDue(){
   items.push({ key: "remit", dot: already ? "green" : "red", title: already ? "CRA remittance for " + monthName(remMonth) + " — already paid" : "CRA remittance for " + monthName(remMonth) + " — due " + remDue, sub: already ? "Marked as remitted. Do not pay this month again unless it is a correction." : "Pay by the 15th of the following month (regular / new remitter)." });
   // 3. Business number.
   // Verified numbers (Nov 11, 2026) as the fall-back, so a fresh phone never wrongly says they are missing.
-  var bn = (bnSaved && bnSaved.bn) ? bnSaved.bn : "722557212";
+  var bn = effBn();
   items.push({ key: "bn", dot: bn ? "green" : "red", title: bn ? "Business number — entered" : "Business number — still missing", sub: bn ? "On file: " + bn : "Needed before you can remit to CRA." });
   // 4. RP account.
-  var rp = (bnSaved && bnSaved.rp) ? bnSaved.rp : "722557212RP0001";
+  var rp = effRp();
   items.push({ key: "rp", dot: rp ? "green" : "red", title: rp ? "Payroll (RP) account — entered" : "Payroll (RP) account — still missing", sub: rp ? "On file." : "Enter it below so CRA can match the payment." });
   // 5. CRA mileage rate.
   var rate = (typeof $ !== "undefined" && $("craRate") && $("craRate").value) ? $("craRate").value : craRateSaved;
