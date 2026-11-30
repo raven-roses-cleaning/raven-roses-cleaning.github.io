@@ -65,6 +65,21 @@
   #monthlyFocusBanner::before,#monthlyFocusBanner::after{content:"";position:absolute;top:6px;bottom:6px;width:30px;z-index:-1;background:linear-gradient(180deg,#c89b1e 0%,#a87f00 100%)}
   #monthlyFocusBanner::before{left:-24px;clip-path:polygon(0 0,100% 0,100% 100%,0 100%,30% 50%)}
   #monthlyFocusBanner::after{right:-24px;clip-path:polygon(100% 0,0 0,0 100%,100% 100%,70% 50%)}
+  /* Top banner (Krystal, 2026-11-29): ONE banner Krystal writes in the
+     manager app — a weekly cleaning tip, a message, or a video to try.
+     Silk ribbon, Raven black and gold, modelled on the Monthly Focus
+     ribbon above but its own element: a gold silk band with a diagonal
+     sheen (like light moving across silk), dark text, and folded ribbon
+     tails with swallowtail notches that tuck behind the band. It sits at
+     the very top of the app, above the Monthly Focus ribbon. When Krystal
+     has not set anything it shows the generic "Have a great week!" —
+     it is never hidden and never an empty box. */
+  #topBanner{background:linear-gradient(115deg,#f9e08a 0%,#f5d76e 22%,#e9c95c 45%,#fbe88f 55%,#e9c95c 68%,#d9b23a 100%);border:2px solid #b58900;border-radius:4px;color:#221f1a;box-shadow:0 4px 14px rgba(122,92,20,.45),inset 0 1px 0 rgba(255,255,255,.7),inset 0 -1px 0 rgba(122,92,20,.35);position:relative;z-index:1;margin-left:24px;margin-right:24px;margin-top:6px;margin-bottom:6px;padding:.55em 1em;text-align:center}
+  #topBanner::before,#topBanner::after{content:"";position:absolute;top:6px;bottom:6px;width:30px;z-index:-1;background:linear-gradient(180deg,#c89b1e 0%,#a87f00 100%)}
+  #topBanner::before{left:-24px;clip-path:polygon(0 0,100% 0,100% 100%,0 100%,30% 50%)}
+  #topBanner::after{right:-24px;clip-path:polygon(100% 0,0 0,0 100%,100% 100%,70% 50%)}
+  #topBanner .top-banner-text{margin:.1em 0;line-height:1.4;font-size:1.05rem;font-weight:700;color:#221f1a}
+  #topBanner .top-banner-link{display:inline-block;width:auto;background:#1d1d23;color:#f5d76e;border:1px solid #d4af37;border-radius:999px;padding:.45em 1.1em;margin:.4em 0 .1em;font-weight:700;font-size:.95rem;text-decoration:none}
   .guide-room{border:1px solid #c9a86a;border-radius:10px;padding:10px;margin:10px 0;background:rgba(255,253,247,.94)}
   .guide-room h3{margin:.2em 0;font-size:1rem;font-family:"Playfair Display",serif;color:#7a5c14}
   .guide-room input{margin:.4em 0}
@@ -226,6 +241,7 @@
 <div id="privacyNote">Private information — for work purposes only. Do not share, copy, screenshot, or photograph this information.</div>
 <div id="backendBanner"></div>
 <h1><img src="/icon-employee-192.png" alt="" style="height:40px;width:40px;vertical-align:middle;border-radius:8px;margin-right:6px"> Raven &amp; Roses — Employee App</h1>
+<div id="topBanner"></div>
 <div class="card" id="monthlyFocusBanner"></div>
 <div id="monthlyFocusTasks"></div>
 <div class="card" id="fridayVacuumCard" style="display:none"></div>
@@ -1613,6 +1629,30 @@ $("toSubmitBtn").onclick = () => {
 };
 
 function saveMonthly(){ localStorage.setItem(MONTHLYKEY, JSON.stringify(monthlyFocus)); localStorage.setItem(MONTHLYDONEKEY, JSON.stringify(monthlyDone)); renderMonthlyFocusBanner(); }
+// TOP BANNER (Krystal, 2026-11-29): one banner Krystal writes in the
+// manager app — a weekly cleaning tip, a message, or a video link to try.
+// The backend sends it in getData as d.banner; the Sheet is the source of
+// truth, so the backend wins outright (like schedule and memos). Every
+// employee sees the same banner — no audience filtering. When Krystal has
+// not set anything, or clears it, the banner shows the generic
+// "Have a great week!" — it is never hidden and never an empty box.
+// A link, when set, is a tappable button that opens in a new tab; the
+// video is never embedded and never autoplays.
+const TOPBANNERKEY = "ravenTopBannerV1";
+const DEFAULT_TOP_BANNER = { text: "Have a great week!", link: "" };
+let topBanner = JSON.parse(localStorage.getItem(TOPBANNERKEY) || "null") || JSON.parse(JSON.stringify(DEFAULT_TOP_BANNER));
+if (!String(topBanner.text || "").trim()) topBanner = JSON.parse(JSON.stringify(DEFAULT_TOP_BANNER));
+function saveTopBanner(){ localStorage.setItem(TOPBANNERKEY, JSON.stringify(topBanner)); renderTopBanner(); }
+function renderTopBanner(){
+  var el = $("topBanner"); if (!el) return;
+  var text = String((topBanner && topBanner.text) || "").trim() || "Have a great week!";
+  var link = String((topBanner && topBanner.link) || "").trim();
+  var html = "<p class=\"top-banner-text\">" + esc(text).replace(/\n/g, "<br>") + "</p>";
+  if (/^https?:\/\//i.test(link)) {
+    html += "<a class=\"top-banner-link\" href=\"" + esc(link) + "\" target=\"_blank\" rel=\"noopener\">Watch / open link</a>";
+  }
+  el.innerHTML = html;
+}
 // Monthly Focus — read-only. The gold ribbon holds ONLY the title line
 // (Krystal, 2026-11-08: a nice simple ribbon banner across the top, not a
 // big box). The task titles sit BELOW the ribbon, title only — the detail
@@ -2524,6 +2564,15 @@ function pullBackendData() {
     // nothing saved offline on this phone is lost.
     if (d.houseInstructions) { houseInstructions = d.houseInstructions; saveHouses(); }
     if (d.monthlyFocus && d.monthlyFocus.month) { monthlyFocus = d.monthlyFocus; saveMonthly(); }
+    if (d.banner) {
+      // Top banner: the Sheet is the source of truth. An empty text from
+      // the backend means Krystal cleared it — back to the generic message.
+      topBanner = {
+        text: String(d.banner.Text || d.banner.text || "").trim() || "Have a great week!",
+        link: String(d.banner.Link || d.banner.link || "").trim()
+      };
+      saveTopBanner();
+    }
     if (d.guide && (d.guide.rooms || d.guide.supplies)) { guide = d.guide; saveGuide(); }
     if (d.rates) { /* rates are manager-side; kept for reference only */ }
     if (d.entries) entries = mergeByKey(entries, d.entries.map(normEntry), function (e) { return [e.name, e.job, e.date, e.in].join("|"); });
@@ -3349,6 +3398,7 @@ $("emp").addEventListener("input", renderMileageSubmissions);
 renderHouses();
 renderScheduleCalendar();
 renderMonthlyFocusBanner();
+renderTopBanner();
 renderFridayVacuum();
 renderGuide();
 // Colouring book QR pop-up wiring: Got it / Don't show again / tap the
