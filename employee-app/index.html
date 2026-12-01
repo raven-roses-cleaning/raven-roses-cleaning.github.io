@@ -1684,12 +1684,11 @@ function renderTopBanner(){
   }
   el.innerHTML = html;
 }
-// Monthly Focus — read-only. The gold ribbon holds ONLY the title line
-// (Krystal, 2026-11-08: a nice simple ribbon banner across the top, not a
-// big box). The task titles sit BELOW the ribbon, title only — the detail
-// (EXAMPLE text) is not shown; the title explains itself. No house picker,
-// no ticking off per house: the tasks are a TO-DO in every house, and the
-// employee just remembers each house (Krystal, 2026-11-08).
+// Monthly Focus — read-only. The gold ribbon holds the task title AND the
+// task detail (Krystal, 2026-12-01: the banner should fit the whole message,
+// not just the title). No house picker, no ticking off per house: the tasks
+// are a TO-DO in every house, and the employee just remembers each house
+// (Krystal, 2026-11-08).
 function renderMonthlyFocusBanner(){
   var el = $("monthlyFocusBanner"); if (!el) return;
   var box = $("monthlyFocusTasks"); if (!box) return;
@@ -1701,7 +1700,9 @@ function renderMonthlyFocusBanner(){
     html += "<p>No task set for this month yet.</p>";
   } else {
     html += tasks.map(function (t) {
-      return "<p>" + esc(t.title) + "</p>";
+      var s = "<p>" + esc(t.title) + "</p>";
+      if (t.detail) s += "<p class='small'>" + esc(t.detail) + "</p>";
+      return s;
     }).join("");
   }
   el.innerHTML = html;
