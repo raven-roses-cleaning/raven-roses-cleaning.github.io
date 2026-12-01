@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" href="/icon-192.png">
 <link rel="apple-touch-icon" href="/icon-employee-192.png">
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=EB+Garamond:wght@400;500;600&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=EB+Garamond:wght@400;500;600&family=Playfair+Display:wght@500;600;700&family=Cinzel+Decorative:wght@400;700&display=swap" rel="stylesheet">
 
 <title>Raven &amp; Roses — Employee App</title>
 <style>
@@ -83,6 +83,17 @@
   .guide-detail h3{margin:.2em 0;font-family:"Playfair Display",serif;color:#7a5c14}
   .guide-chip{display:inline-block;width:auto;padding:.5em .9em;margin:.25em .25em .25em 0;background:#f3e9c8;border:1px solid #b58900;border-radius:999px;color:#221f1a}
   .guide-chip.on{background:#1d1d23;color:#f5d76e;border-color:#d4af37}
+  /* House-instructions links (Krystal, 2026-12-01): underlined inline
+     text, not circled pills. Same tap opens the Supplies Guide. */
+  .guide-link{display:inline;width:auto;padding:0;margin:0;background:none;border:none;border-radius:0;color:inherit;font-size:inherit;text-decoration:underline;text-underline-offset:2px;cursor:pointer}
+  /* House-instructions fonts (Krystal, 2026-12-01): the <pre>s rendered
+     in a monospace (typewriter) face. They now use the client profile
+     sheet's face, EB Garamond. */
+  #houseTasks,#houseSpecial{font-family:"EB Garamond",Georgia,serif}
+  /* House-instructions section headers (Krystal, 2026-12-01):
+     Downstairs / Upstairs lines render as clear headers in Cinzel
+     Decorative, like the Drive profiles (not bold, like the profile). */
+  .house-section-head{font-family:"Cinzel Decorative",serif;font-size:1.25rem;font-weight:400;color:#7a5c14;margin:.6em 0 .2em}
   /* My schedule calendar (Krystal, 2026-11-08): month view of this
      employee's own shifts only. */
   .cal-nav{display:flex;align-items:center;gap:8px;margin:.5em 0}
@@ -1400,6 +1411,34 @@ function findLinkPhrase(rest, phrase, wholeWord){
     from = idx + 1;
   }
 }
+// One house-instructions line (Krystal, 2026-12-01): the room label —
+// the text up to the first colon — renders BOLD, exactly like the client
+// profile sheet. The label itself is never link-matched; only the rest
+// of the line goes through linkSupplies.
+function linkHouseLine(ln){
+  var c = ln.indexOf(":");
+  if (c < 0) return linkSupplies(ln);
+  return "<b>" + esc(ln.slice(0, c + 1)) + "</b>" + linkSupplies(ln.slice(c + 1));
+}
+// House-instructions text with section headers (Krystal, 2026-12-01):
+// lines starting with "Downstairs" or "Upstairs" render as clear section
+// headers; every other line goes through linkHouseLine. The header lines
+// are rendered as block divs (no link matching inside them); the "\n"
+// after a plain line is kept, and no extra blank line is added around a
+// header.
+function linkHouseText(text){
+  var lines = String(text == null ? "" : text).split("\n");
+  var out = [];
+  lines.forEach(function (ln, i) {
+    if (/^(Downstairs|Upstairs)\b/.test(ln)) {
+      out.push("<div class=\"house-section-head\">" + esc(ln) + "</div>");
+    } else {
+      out.push(linkHouseLine(ln));
+      if (i < lines.length - 1) out.push("\n");
+    }
+  });
+  return out.join("");
+}
 function linkSupplies(text){
   var out = "";
   var rest = String(text == null ? "" : text);
@@ -1418,9 +1457,9 @@ function linkSupplies(text){
     out += esc(rest.slice(0, bestIdx));
     var matched = rest.slice(bestIdx, bestIdx + best.phrase.length);
     if (best.kind === "supply") {
-      out += "<button class='guide-chip' onclick=\"guideShowSupply('" + best.id + "')\">" + esc(matched) + "</button>";
+      out += "<button class='guide-link' onclick=\"guideShowSupply('" + best.id + "')\">" + esc(matched) + "</button>";
     } else {
-      out += "<button class='guide-chip' onclick=\"guideShowItem('" + best.roomId + "','" + best.itemId + "')\">" + esc(matched) + "</button>";
+      out += "<button class='guide-link' onclick=\"guideShowItem('" + best.roomId + "','" + best.itemId + "')\">" + esc(matched) + "</button>";
     }
     rest = rest.slice(bestIdx + best.phrase.length);
   }
@@ -1495,8 +1534,8 @@ function renderHouses(){
   }
   const h = name ? houseInstructions[name] : null;
   if (!h) { $("houseTasks").textContent = "No instructions added for " + displayName + " yet — Krystal adds these in her manager app."; $("houseSpecial").textContent = "No special instructions added yet."; renderHouseCodes(""); return; }
-  $("houseTasks").innerHTML = linkSupplies(h.tasks || "No tasks listed for this house yet.");
-  $("houseSpecial").innerHTML = linkSupplies(h.special || "No special instructions for this house.");
+  $("houseTasks").innerHTML = linkHouseText(h.tasks || "No tasks listed for this house yet.");
+  $("houseSpecial").innerHTML = linkHouseText(h.special || "No special instructions for this house.");
   renderHouseCodes(h.codes || "");
 }
 // Address for the picked job, as copyable text plus a tap-to-open Google
