@@ -127,8 +127,7 @@
 <option>Time off / sick requests — approve / decline (Krystal only)</option>
 <option>Employee onboarding checklist — Krystal only (NO SIN in this app)</option>
 <option>House instructions — edit (Krystal only)</option>
-<option>This Month’s Focus — set the monthly tasks (Krystal only)</option>
-<option>Employee app banner — change what employees see at the top (Krystal only)</option>
+<option>What employees see at the top (Krystal only)</option>
 <option>What to use — Supplies Guide — edit (Krystal only)</option>
 <option>Export &amp; day summary</option>
 <option>Your signature (Krystal only)</option>
@@ -196,20 +195,48 @@
 </section>
 
 <section class="mgr-section" data-section="banner">
-<h2>Employee app banner &mdash; change what employees see at the top (Krystal only)</h2>
+<h2>What employees see at the top (Krystal only)</h2>
 <div class="card">
-  <p class="small"><strong>One banner at the very top of the employee app, for all employees.</strong> Write whatever you want in it — a weekly cleaning tip, a message, or a link to a video to try. It shows as a gold silk ribbon at the top of their app, above the Monthly task ribbon.</p>
-  <p class="small"><strong>How they get the update:</strong> this banner is saved here. It shows up in their app when you save here, with no separate message needed. If you have not set anything, they see &ldquo;Have a great week!&rdquo; — and clearing it below puts that message back.</p>
+  <h3 style="font-size:1rem">Note banner</h3>
   <p class="small"><strong>What employees see now:</strong></p>
   <div id="bannerPreview" class="card"></div>
-  <label for="bannerText">Banner text — whatever you want to say</label>
+  <label for="bannerText">Note banner</label>
   <textarea id="bannerText" rows="3" placeholder="e.g. Have a great week!"></textarea>
-  <label for="bannerLink">Video / link (optional) — paste a link to a video or page to try</label>
+  <label for="bannerLink">Video / link (optional)</label>
   <input id="bannerLink" type="url" placeholder="e.g. https://www.youtube.com/watch?v=...">
-  <p class="small">The link shows as a button under the banner text in their app. It opens in a new tab — the video is not played inside the app.</p>
-  <button id="bannerSaveBtn">Save banner</button>
+  <label for="bannerSchedDate">Publish later &mdash; date it goes live</label>
+  <input id="bannerSchedDate" type="date">
+  <button id="bannerSaveBtn">Publish now</button>
+  <button id="bannerSchedBtn" class="secondary">Publish later</button>
   <button id="bannerClearBtn" class="secondary">Clear banner</button>
   <p id="bannerStatus" class="small"></p>
+  <h3 style="font-size:1rem">Scheduled note banners</h3>
+  <div id="bannerSchedList"></div>
+</div>
+<div class="card">
+  <h3 style="font-size:1rem">Task banner</h3>
+  <label for="mfMonth">Month these tasks apply to</label>
+  <input id="mfMonth" placeholder="e.g. November 2026">
+  <label for="mfNote">Note to the employee (optional)</label>
+  <input id="mfNote" placeholder="e.g. Do these in every house this month">
+  <div id="mfTaskList"></div>
+  <label for="mfTitle">New task &mdash; what to do</label>
+  <input id="mfTitle" placeholder="e.g. Clean the vents">
+  <label for="mfDetail">New task &mdash; detail (what exactly, in every house)</label>
+  <textarea id="mfDetail" rows="3" placeholder="e.g. Wipe down every vent cover and vacuum inside / around the vents"></textarea>
+  <button id="mfAddBtn" class="secondary">Add this task to this month</button>
+  <p id="mfStatus" class="small"></p>
+  <label for="mfRotation">Rotation &mdash; what comes next (one per line)</label>
+  <textarea id="mfRotation" rows="4" placeholder="e.g. December &mdash; Wipe down baseboards in every house"></textarea>
+  <label for="mfSchedDate">Publish later &mdash; date it goes live</label>
+  <input id="mfSchedDate" type="date">
+  <button id="mfSaveBtn">Publish now</button>
+  <button id="mfSchedBtn" class="secondary">Publish later</button>
+  <p id="mfSchedStatus" class="small"></p>
+  <h3 style="font-size:1rem">Scheduled task banners</h3>
+  <div id="mfSchedList"></div>
+  <h3 style="font-size:1rem">Tick-offs this month (per house)</h3>
+  <div id="mfDoneList"></div>
 </div>
 
 </section>
@@ -357,33 +384,6 @@
 <div id="hiList"></div>
 
 </section>
-
-<section class="mgr-section" data-section="focus">
-<h2>This Month&rsquo;s Focus — set the monthly tasks (Krystal only)</h2>
-<div class="card">
-  <p class="small"><strong>TO-DO in every house for a whole month, then it rotates</strong> &mdash; not a check or inspection. Set 1&ndash;2 tasks for the month (sometimes more, depending on the task and the season). They last the whole month so every house gets done properly, then next month you set the next task(s) here and it rotates. The employee sees these in their app under &ldquo;This Month&rsquo;s Focus&rdquo; and ticks each one off per house.</p>
-  <p class="small"><strong>How they get the update:</strong> this list is saved here. It shows up in their app when you save here, with no separate message needed.</p>
-  <label for="mfMonth">Month these tasks apply to</label>
-  <input id="mfMonth" placeholder="e.g. November 2026">
-  <label for="mfNote">Note to the employee (optional)</label>
-  <input id="mfNote" placeholder="e.g. Do these in every house this month">
-  <div id="mfTaskList"></div>
-  <label for="mfTitle">New task — what to do</label>
-  <input id="mfTitle" placeholder="e.g. Clean the vents">
-  <label for="mfDetail">New task — detail (what exactly, in every house)</label>
-  <textarea id="mfDetail" rows="3" placeholder="e.g. Wipe down every vent cover and vacuum inside / around the vents"></textarea>
-  <button id="mfAddBtn" class="secondary">Add this task to this month</button>
-  <p id="mfStatus" class="small"></p>
-  <label for="mfRotation">Rotation — what comes next (one per line, Krystal&rsquo;s list, not final until you set it)</label>
-  <textarea id="mfRotation" rows="4" placeholder="e.g. December — Wipe down baseboards in every house"></textarea>
-  <button id="mfSaveBtn">Save Monthly Focus (month, tasks &amp; rotation)</button>
-  <p class="small">Starter examples are loaded the first time only, clearly marked EXAMPLE &mdash; replace them with your real tasks. Examples: &ldquo;Clean the vents&rdquo; and &ldquo;Vacuum under furniture&rdquo;.</p>
-  <h3 style="font-size:1rem">Tick-offs this month (per house)</h3>
-  <div id="mfDoneList"></div>
-</div>
-
-</section>
-
 
 <section class="mgr-section" data-section="guide">
 <h2>What to use — Supplies Guide — edit (Krystal only)</h2>
@@ -560,6 +560,53 @@ const DEFAULT_BANNER_TEXT = "Have a great week!";
 let topBanner = JSON.parse(localStorage.getItem(BANNERKEY) || "null") || { text: DEFAULT_BANNER_TEXT, link: "" };
 if (!String(topBanner.text || "").trim()) topBanner = { text: DEFAULT_BANNER_TEXT, link: "" };
 function saveTopBannerMgr(){ localStorage.setItem(BANNERKEY, JSON.stringify(topBanner)); renderBannerMgr(); }
+// SCHEDULED BANNERS (Krystal, 2026-12-01): "Publish later" items for the
+// note banner and the task banner, each on its own date. The backend
+// (ScheduledBanners tab) is the source of truth; this phone keeps a copy
+// so the list is still there if the backend cannot be reached. A local
+// item (Id starting "local-") is replaced by its backend row on the next
+// pull, once the save has landed.
+const BANNERSCHEDKEY = "ravenScheduledBannersV1";
+let scheduledBanners = JSON.parse(localStorage.getItem(BANNERSCHEDKEY) || "[]");
+function saveScheduledBanners(){ localStorage.setItem(BANNERSCHEDKEY, JSON.stringify(scheduledBanners)); renderScheduledLists(); }
+function schedDateOnly(v){ var m = String(v || "").match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? m[1] + "-" + m[2] + "-" + m[3] : String(v || ""); }
+function schedDisplayDate(v){
+  var d = schedDateOnly(v);
+  var t = Date.parse(d + "T00:00:00");
+  if (isNaN(t)) return d;
+  return new Date(t).toLocaleDateString("en-CA", { month: "short", day: "numeric", year: "numeric" });
+}
+function schedSummary(s){
+  if (String(s.Kind || "").toLowerCase() === "task") {
+    var titles = [];
+    try { titles = (JSON.parse(s.TasksJSON || "[]") || []).map(function (t) { return t.title; }); } catch (e) {}
+    return (s.Month ? s.Month + " \u2014 " : "") + (titles.length ? titles.join("; ") : (s.Note || "No tasks")) + (s.Note ? " (" + s.Note + ")" : "");
+  }
+  return String(s.Text || "") + (s.Link ? " (link: " + s.Link + ")" : "");
+}
+function renderScheduledLists(){
+  var nb = $("bannerSchedList");
+  if (nb) {
+    var notes = scheduledBanners.filter(function (s) { return String(s.Kind || "").toLowerCase() === "note"; })
+      .sort(function (a, b) { return schedDateOnly(a.PublishDate) < schedDateOnly(b.PublishDate) ? -1 : 1; });
+    nb.innerHTML = notes.length ? notes.map(function (s) {
+      return "<div class='card'><strong>" + esc(schedDisplayDate(s.PublishDate)) + "</strong><br>" + esc(schedSummary(s)).replace(/\n/g, "<br>") + "<br><button class='smallbtn secondary' onclick='schedRemoveItem(\"" + String(s.Id || "").replace(/"/g, "") + "\")'>Remove</button></div>";
+    }).join("") : "<p class='small'>Nothing scheduled \u2014 publish later and it shows here.</p>";
+  }
+  var tb = $("mfSchedList");
+  if (tb) {
+    var tasks = scheduledBanners.filter(function (s) { return String(s.Kind || "").toLowerCase() === "task"; })
+      .sort(function (a, b) { return schedDateOnly(a.PublishDate) < schedDateOnly(b.PublishDate) ? -1 : 1; });
+    tb.innerHTML = tasks.length ? tasks.map(function (s) {
+      return "<div class='card'><strong>" + esc(schedDisplayDate(s.PublishDate)) + "</strong><br>" + esc(schedSummary(s)).replace(/\n/g, "<br>") + "<br><button class='smallbtn secondary' onclick='schedRemoveItem(\"" + String(s.Id || "").replace(/"/g, "") + "\")'>Remove</button></div>";
+    }).join("") : "<p class='small'>Nothing scheduled \u2014 publish later and it shows here.</p>";
+  }
+}
+window.schedRemoveItem = function(id){
+  scheduledBanners = scheduledBanners.filter(function (s) { return String(s.Id) !== String(id); });
+  saveScheduledBanners();
+  if (String(id).indexOf("local-") !== 0) mgrBackendPost({ action: "bannerScheduleRemove", id: id });
+};
 const TIMEOFFKEY = "ravenTimeOffV1";
 const ONBOARDKEY = "ravenOnboardV1";
 let timeOff = JSON.parse(localStorage.getItem(TIMEOFFKEY) || "[]");
@@ -573,8 +620,8 @@ const localDate = () => { const d = new Date(); return d.getFullYear() + "-" + S
 $("viewDate").value = localDate();
 function fmt(t){ return new Date(t).toLocaleTimeString([], {hour:"2-digit", minute:"2-digit"}); }
 function hours(a,b){ return ((b-a)/3600000); }
-function saveAll(){ localStorage.setItem(BANNERKEY, JSON.stringify(topBanner)); localStorage.setItem(GUIDEKEY, JSON.stringify(guide)); localStorage.setItem(MONTHLYKEY, JSON.stringify(monthlyFocus)); localStorage.setItem(MONTHLYDONEKEY, JSON.stringify(monthlyDone)); localStorage.setItem(TIMEOFFKEY, JSON.stringify(timeOff)); localStorage.setItem(ONBOARDKEY, JSON.stringify(onboard)); localStorage.setItem(KEY, JSON.stringify(entries)); localStorage.setItem(ADJKEY, JSON.stringify(adjustments)); localStorage.setItem(MILEKEY, JSON.stringify(mileage)); localStorage.setItem(HOUSEKEY, JSON.stringify(houseInstructions)); localStorage.setItem(RATEKEY, JSON.stringify(employeeRates)); if (!isNaN(craRate)) localStorage.setItem(CRAKEY, String(craRate)); render(); }
-function reload(){ topBanner = JSON.parse(localStorage.getItem(BANNERKEY) || "null") || { text: DEFAULT_BANNER_TEXT, link: "" }; if (!String(topBanner.text || "").trim()) topBanner = { text: DEFAULT_BANNER_TEXT, link: "" }; guide = JSON.parse(localStorage.getItem(GUIDEKEY) || "null") || JSON.parse(JSON.stringify(DEFAULT_GUIDE)); monthlyFocus = JSON.parse(localStorage.getItem(MONTHLYKEY) || "null") || JSON.parse(JSON.stringify(DEFAULT_MONTHLY)); monthlyDone = JSON.parse(localStorage.getItem(MONTHLYDONEKEY) || "[]"); timeOff = JSON.parse(localStorage.getItem(TIMEOFFKEY) || "[]"); onboard = JSON.parse(localStorage.getItem(ONBOARDKEY) || "{}"); entries = JSON.parse(localStorage.getItem(KEY) || "[]"); adjustments = JSON.parse(localStorage.getItem(ADJKEY) || "[]"); mileage = JSON.parse(localStorage.getItem(MILEKEY) || "[]"); houseInstructions = JSON.parse(localStorage.getItem(HOUSEKEY) || "{}"); employeeRates = JSON.parse(localStorage.getItem(RATEKEY) || "{}"); craRate = parseFloat(localStorage.getItem(CRAKEY) || ""); render(); }
+function saveAll(){ localStorage.setItem(BANNERKEY, JSON.stringify(topBanner)); localStorage.setItem(GUIDEKEY, JSON.stringify(guide)); localStorage.setItem(MONTHLYKEY, JSON.stringify(monthlyFocus)); localStorage.setItem(MONTHLYDONEKEY, JSON.stringify(monthlyDone)); localStorage.setItem(TIMEOFFKEY, JSON.stringify(timeOff)); localStorage.setItem(ONBOARDKEY, JSON.stringify(onboard)); localStorage.setItem(KEY, JSON.stringify(entries)); localStorage.setItem(ADJKEY, JSON.stringify(adjustments)); localStorage.setItem(MILEKEY, JSON.stringify(mileage)); localStorage.setItem(HOUSEKEY, JSON.stringify(houseInstructions)); localStorage.setItem(RATEKEY, JSON.stringify(employeeRates)); localStorage.setItem(BANNERSCHEDKEY, JSON.stringify(scheduledBanners)); if (!isNaN(craRate)) localStorage.setItem(CRAKEY, String(craRate)); render(); }
+function reload(){ topBanner = JSON.parse(localStorage.getItem(BANNERKEY) || "null") || { text: DEFAULT_BANNER_TEXT, link: "" }; if (!String(topBanner.text || "").trim()) topBanner = { text: DEFAULT_BANNER_TEXT, link: "" }; guide = JSON.parse(localStorage.getItem(GUIDEKEY) || "null") || JSON.parse(JSON.stringify(DEFAULT_GUIDE)); monthlyFocus = JSON.parse(localStorage.getItem(MONTHLYKEY) || "null") || JSON.parse(JSON.stringify(DEFAULT_MONTHLY)); monthlyDone = JSON.parse(localStorage.getItem(MONTHLYDONEKEY) || "[]"); timeOff = JSON.parse(localStorage.getItem(TIMEOFFKEY) || "[]"); onboard = JSON.parse(localStorage.getItem(ONBOARDKEY) || "{}"); entries = JSON.parse(localStorage.getItem(KEY) || "[]"); adjustments = JSON.parse(localStorage.getItem(ADJKEY) || "[]"); mileage = JSON.parse(localStorage.getItem(MILEKEY) || "[]"); houseInstructions = JSON.parse(localStorage.getItem(HOUSEKEY) || "{}"); employeeRates = JSON.parse(localStorage.getItem(RATEKEY) || "{}"); craRate = parseFloat(localStorage.getItem(CRAKEY) || ""); scheduledBanners = JSON.parse(localStorage.getItem(BANNERSCHEDKEY) || "[]"); render(); }
 
 function mgrRate(e){
   if (e.rate != null) return e.rate;
@@ -615,7 +662,22 @@ $("mfSaveBtn").onclick = () => {
   saveAll(); renderMonthlyFocusMgr();
   mgrBackendPost({ action: "focusSave", month: monthlyFocus.month, note: monthlyFocus.note,
     tasks: monthlyFocus.tasks, rotation: monthlyFocus.rotation });
+  mgrRefreshSoon();
   $("mfStatus").innerHTML = '<span class="ok">Monthly Focus saved for ' + monthlyFocus.month + ' — ' + monthlyFocus.tasks.length + ' task(s). The employee sees these in their app; they show up there on their own.</span>';
+};
+$("mfSchedBtn").onclick = () => {
+  monthlyFocus.month = $("mfMonth").value.trim() || monthlyFocus.month;
+  monthlyFocus.note = $("mfNote").value.trim();
+  monthlyFocus.rotation = $("mfRotation").value.split("\n").map(s => s.trim()).filter(Boolean);
+  var date = $("mfSchedDate").value;
+  if (!date) { alert("Pick the date it goes live."); return; }
+  if (!monthlyFocus.month && !monthlyFocus.tasks.length) { alert("Set the month or add a task first."); return; }
+  saveAll();
+  scheduledBanners.push({ Id: "local-" + Date.now(), Kind: "task", PublishDate: date, Text: "", Link: "", Month: monthlyFocus.month, Note: monthlyFocus.note, TasksJSON: JSON.stringify(monthlyFocus.tasks), RotationJSON: JSON.stringify(monthlyFocus.rotation), CreatedAt: new Date().toISOString() });
+  saveScheduledBanners();
+  mgrBackendPost({ action: "bannerScheduleSave", kind: "task", publishDate: date, month: monthlyFocus.month, note: monthlyFocus.note, tasks: monthlyFocus.tasks, rotation: monthlyFocus.rotation });
+  mgrRefreshSoon();
+  $("mfSchedStatus").innerHTML = '<span class="ok">Task banner scheduled for ' + schedDisplayDate(date) + ' \u2014 employees will see this focus from that morning. It stays until the next scheduled task banner takes over or you change it.</span>';
 };
 // TOP BANNER — manager editor (Krystal, 2026-11-29). One banner, any text,
 // optional video/link. Save publishes to the backend (bannerSave); Clear
@@ -638,12 +700,28 @@ $("bannerSaveBtn").onclick = () => {
   topBanner = { text: text, link: link };
   saveTopBannerMgr();
   mgrBackendPost({ action: "bannerSave", text: text, link: link });
+  mgrRefreshSoon();
   $("bannerStatus").innerHTML = '<span class="ok">Banner saved — employees see it at the top of their app; it shows up there on its own.</span>';
+};
+
+$("bannerSchedBtn").onclick = () => {
+  var text = $("bannerText").value.trim();
+  var link = $("bannerLink").value.trim();
+  var date = $("bannerSchedDate").value;
+  if (!text) { alert("Type the banner text first."); return; }
+  if (link && !/^https?:\/\//i.test(link)) { alert("The link needs to start with https:// \u2014 or leave it blank."); return; }
+  if (!date) { alert("Pick the date it goes live."); return; }
+  scheduledBanners.push({ Id: "local-" + Date.now(), Kind: "note", PublishDate: date, Text: text, Link: link, Month: "", Note: "", TasksJSON: "", RotationJSON: "", CreatedAt: new Date().toISOString() });
+  saveScheduledBanners();
+  mgrBackendPost({ action: "bannerScheduleSave", kind: "note", publishDate: date, text: text, link: link });
+  mgrRefreshSoon();
+  $("bannerStatus").innerHTML = '<span class="ok">Note banner scheduled for ' + schedDisplayDate(date) + ' \u2014 employees will see it from that morning. It stays until the next scheduled note takes over or you change it.</span>';
 };
 $("bannerClearBtn").onclick = () => {
   topBanner = { text: DEFAULT_BANNER_TEXT, link: "" };
   saveTopBannerMgr();
   mgrBackendPost({ action: "bannerSave", text: "", link: "" });
+  mgrRefreshSoon();
   $("bannerStatus").innerHTML = '<span class="ok">Banner cleared — employees now see \u201cHave a great week!\u201d again.</span>';
 };
 
@@ -1411,6 +1489,15 @@ function mgrBackendPost(payload) {
     }).catch(function () {});
   } catch (e) {}
 }
+// After a banner / focus publish, re-pull shortly after so the manager
+// sees the same effective banner / focus the employees see (a scheduled
+// item may be live). The pull skips refilling any box Krystal is typing
+// in, so it never wipes her typing.
+var mgrRefreshTimer = null;
+function mgrRefreshSoon(){
+  if (mgrRefreshTimer) clearTimeout(mgrRefreshTimer);
+  mgrRefreshTimer = setTimeout(function () { pullMgrBackendData(); }, 2000);
+}
 function mgrMergeByKey(localArr, remoteArr, keyFn) {
   var seen = {};
   var out = [];
@@ -1448,6 +1535,18 @@ function pullMgrBackendData() {
         link: String(d.banner.Link || d.banner.link || "").trim()
       };
       saveTopBannerMgr();
+    }
+    if (d.scheduledBanners) {
+      // Scheduled banners: the backend is the source of truth (the
+      // manager is the only writer) — replace the local list outright,
+      // so a removed item is gone here too. A local item is replaced
+      // by its backend row on the next pull, once the save has landed.
+      scheduledBanners = (d.scheduledBanners || []).map(function (r) {
+        return { Id: r.Id || "", Kind: r.Kind || "", PublishDate: schedDateOnly(r.PublishDate),
+          Text: r.Text || "", Link: r.Link || "", Month: r.Month || "", Note: r.Note || "",
+          TasksJSON: r.TasksJSON || "", RotationJSON: r.RotationJSON || "", CreatedAt: r.CreatedAt || "" };
+      });
+      saveScheduledBanners();
     }
     if (d.guide && (d.guide.rooms || d.guide.supplies)) { guide = d.guide; }
     if (d.rates) Object.assign(employeeRates, d.rates);
@@ -2551,6 +2650,7 @@ function render(){
   renderTimeOffMgr();
   renderMonthlyFocusMgr();
   renderBannerMgr();
+  renderScheduledLists();
   renderGuideMgr();
   renderOnboard();
   renderEmployees();
