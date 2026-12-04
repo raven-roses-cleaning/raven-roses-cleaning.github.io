@@ -19,12 +19,13 @@ h2 { font-family: "Cormorant Garamond", serif; font-size: 38px; font-weight: 600
 h3 { font-family: "Cormorant Garamond", serif; font-size: 24px; color: #e8c874; margin: 20px 0 6px; }
 .kicker { color: #d4af37; letter-spacing: 0.12em; text-transform: uppercase; font-size: 16px; margin: 0; }
 .tagline { font-family: "Cormorant Garamond", serif; font-size: 29px; color: #f5d76e; margin: 0 0 12px; }
-.hero { text-align: center; padding: 64px 0; }
+.hero { text-align: center; padding: 48px 0 32px; }
 .buttons { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin: 20px 0; }
 .btn { display: inline-block; background: #2a2416; color: #f5d76e; border: 1px solid #d4af37; border-radius: 6px; padding: 14px 20px; text-decoration: none; font-weight: 700; }
 .btn.primary { background: #4a3a10; }
 .btn:hover { background: #3a2f14; color: #ffffff; }
-.cards { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: 1fr; gap: 18px; }
+.cards { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px; }
+@media (min-width: 900px) { .cards { grid-template-columns: repeat(4, 1fr); } }
 .cards li { background: rgba(22,22,30,0.78); border: 1px solid #3a3220; border-radius: 10px; padding: 20px; }
 .cards li h3 { margin-top: 0; }
 .features { columns: 1; }
