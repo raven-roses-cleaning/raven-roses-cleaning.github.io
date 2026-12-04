@@ -348,6 +348,10 @@
   <h3 style="font-size:1rem">🔑 House codes</h3>
   <div id="houseCodes" class="codes-box">Pick a job above to see its house codes.</div>
   <p class="small">Codes are blurred until you tap them. Tap to reveal at the door — they blur again after 30 seconds, or when you pick another house. Never share them.</p>
+  <div id="housePhotosWrap" style="display:none">
+    <h3 style="font-size:1rem">📷 Photos</h3>
+    <div id="housePhotos"></div>
+  </div>
   <hr>
   <p><label for="houseQuestionBox"><strong>Ask a question or request a different cleaner</strong></label></p>
   <p class="small">A question not answered here, a different cleaner you need, or an issue / something you do not know what to do about — write it here. Krystal will see it with your next clock-out.</p>
@@ -1516,6 +1520,32 @@ function firstNameOf(fullName){
   if (!fullName) return "";
   return fullName.split(" ")[0];
 }
+// House photos (Krystal, 2026-12-03): reference photos for a house, shown
+// at the end of its instructions in the app. Keyed by the first-name key
+// Krystal saves instructions under. Paths are relative to /employee-app/.
+// To add photos for another house, drop its files under house-photos/<key>/
+// and add one entry here. No photos for a house = the section stays hidden.
+const HOUSE_PHOTOS = {
+  "Caledonia": [
+    {src: "caledonia-warehouse.jpg", cap: "The warehouse \u2014 the bathroom is past these shelves, through the door by the sink at the back wall."},
+    {src: "caledonia-bathroom.jpg", cap: "Bathroom"},
+    {src: "caledonia-bathroom-shelf.jpg", cap: "Bathroom shelf"},
+    {src: "caledonia-kitchen.jpg", cap: "Kitchen"},
+    {src: "caledonia-kitchen-counter.jpg", cap: "Kitchen counter and water cooler"},
+    {src: "caledonia-sink.jpg", cap: "Sink at the back wall"},
+    {src: "caledonia-sink-closeup.jpg", cap: "Sink at the back wall \u2014 close-up"}
+  ]
+};
+function renderHousePhotos(key){
+  var wrap = $("housePhotosWrap"); var box = $("housePhotos");
+  if (!wrap || !box) return;
+  var list = (key && HOUSE_PHOTOS[key]) || [];
+  if (!list.length) { wrap.style.display = "none"; box.innerHTML = ""; return; }
+  wrap.style.display = "";
+  box.innerHTML = list.map(function (p) {
+    return "<figure style=\"margin:0 0 12px\"><img src=\"" + esc(p.src) + "\" alt=\"" + esc(p.cap) + "\" style=\"width:100%;border-radius:8px;display:block\" loading=\"lazy\"><figcaption class=\"small\" style=\"margin-top:4px\">" + esc(p.cap) + "</figcaption></figure>";
+  }).join("");
+}
 function renderHouses(){
   // The house instructions follow the job picked at the top — no second
   // pick here. houseKeyForJob maps the full job name to the first-name key
@@ -1526,17 +1556,18 @@ function renderHouses(){
   if (!displayName) {
     var noClients = session && session.name && session.role !== "review" && session.role !== "Manager" && ownClientList().length === 0;
     $("houseTasks").textContent = noClients ? "No clients assigned to you yet — Krystal will set your schedule." : "Pick a job above to see its instructions.";
-    $("houseSpecial").textContent = "—"; renderHouseCodes(""); return;
+    $("houseSpecial").textContent = "—"; renderHouseCodes(""); renderHousePhotos(""); return;
   }
   if (session && session.name && session.role !== "review" && session.role !== "Manager") {
     var allowed = ownClientList().some(function (c) { return c[0] === currentJobName(); });
-    if (!allowed) { $("houseTasks").textContent = "This house is not one of your assigned clients."; $("houseSpecial").textContent = "—"; renderHouseCodes(""); return; }
+    if (!allowed) { $("houseTasks").textContent = "This house is not one of your assigned clients."; $("houseSpecial").textContent = "—"; renderHouseCodes(""); renderHousePhotos(""); return; }
   }
   const h = name ? houseInstructions[name] : null;
-  if (!h) { $("houseTasks").textContent = "No instructions added for " + displayName + " yet — Krystal adds these in her manager app."; $("houseSpecial").textContent = "No special instructions added yet."; renderHouseCodes(""); return; }
+  if (!h) { $("houseTasks").textContent = "No instructions added for " + displayName + " yet — Krystal adds these in her manager app."; $("houseSpecial").textContent = "No special instructions added yet."; renderHouseCodes(""); renderHousePhotos(""); return; }
   $("houseTasks").innerHTML = linkHouseText(h.tasks || "No tasks listed for this house yet.");
   $("houseSpecial").innerHTML = linkHouseText(h.special || "No special instructions for this house.");
   renderHouseCodes(h.codes || "");
+  renderHousePhotos(name);
 }
 // Address for the picked job, as copyable text plus a tap-to-open Google
 // Maps link — so the cleaner can copy it or open it in a map to get there.
