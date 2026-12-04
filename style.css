@@ -1,7 +1,8 @@
 /* Raven & Roses Cleaning Co. — base site styles.
-   Moody dark black/gold. Grenze Gotisch headings, EB Garamond body.
+   Moody dark black/gold. Cinzel Decorative headings (Lilith style), EB Garamond body.
    Keep it simple so Krystal can tweak copy/colours easily. */
 * { box-sizing: border-box; }
+html, body { overflow-x: hidden; }
 body { margin: 0; background: #1d1d23; color: #f3e9c8; font-family: "EB Garamond", Georgia, serif; line-height: 1.6; font-size: 22px; }
 body::before { content: ""; position: fixed; inset: 0; background-image: url('black-velvet-roses.webp'); background-size: cover; background-position: center; background-repeat: no-repeat; opacity: 0.25; pointer-events: none; z-index: 0; }
 header, main, footer { position: relative; z-index: 1; }
@@ -10,27 +11,33 @@ a:hover { color: #ffffff; }
 .wrap { max-width: 820px; margin: 0 auto; padding: 0 18px; }
 .topbar { background: rgba(17,17,24,0.85); border-bottom: 1px solid #6b5a2a; padding: 14px 0; }
 .topbar .wrap { display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: center; justify-content: space-between; }
-.brand { font-family: "Grenze Gotisch", serif; color: #f5d76e; font-size: 28px; margin: 0; }
+.brand { font-family: "Cinzel Decorative", serif; color: #f5d76e; font-size: 28px; margin: 0; }
 nav a { margin-right: 14px; text-decoration: none; color: #e8ddb8; font-size: 21px; }
 nav a:last-child { margin-right: 0; }
-section { padding: 56px 0; border-bottom: 1px solid #2a2416; }
-h1 { font-family: "Grenze Gotisch", serif; font-size: 60px; font-weight: 600; line-height: 1.15; color: #f5d76e; margin: 12px 0; }
-h2 { font-family: "Grenze Gotisch", serif; font-size: 44px; font-weight: 600; color: #e8c874; margin: 0 0 12px; }
-h3 { font-family: "Grenze Gotisch", serif; font-size: 28px; color: #e8c874; margin: 20px 0 6px; }
+section { padding: 32px 0; border-bottom: 1px solid #2a2416; }
+h1 { font-family: "Cinzel Decorative", serif; font-size: 60px; font-weight: 600; line-height: 1.15; color: #f5d76e; margin: 12px 0; }
+h2 { font-family: "Cinzel Decorative", serif; font-size: 44px; font-weight: 600; color: #e8c874; margin: 0 0 12px; }
+h3 { font-family: "Cinzel Decorative", serif; font-size: 28px; color: #e8c874; margin: 20px 0 6px; }
 .kicker { color: #d4af37; letter-spacing: 0.12em; text-transform: uppercase; font-size: 19px; margin: 0; }
-.tagline { font-family: "Grenze Gotisch", serif; font-size: 34px; color: #f5d76e; margin: 0 0 12px; }
-.hero { text-align: center; padding: 48px 0 32px; }
+.tagline { font-family: "Cinzel Decorative", serif; font-size: 34px; color: #f5d76e; margin: 0 0 12px; }
+.hero { text-align: center; padding: 32px 0 12px; }
 .buttons { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 20px 0; }
 .buttons .btn { flex: 0 0 calc(25% - 6px); padding: 12px 4px; font-size: 18px; text-align: center; line-height: 1.25; }
 .btn { display: inline-block; background: #2a2416; color: #f5d76e; border: 1px solid #d4af37; border-radius: 6px; padding: 14px 20px; text-decoration: none; font-weight: 700; }
 .btn.primary { background: #4a3a10; }
 .btn:hover { background: #3a2f14; color: #ffffff; }
 .cards { list-style: none; padding: 20px; margin: 0; background: rgba(22,22,30,0.78); border: 1px solid #3a3220; border-radius: 10px; }
-.cards li { background: none; border: none; border-bottom: 1px solid #3a3220; border-radius: 0; padding: 0 0 14px; margin: 0 0 14px; }
+.cards li { background: none; border: none; border-bottom: 1px solid #3a3220; border-radius: 0; padding: 0 0 8px; margin: 0 0 8px; }
+.cards li p { margin: 2px 0 0; }
 .cards li:last-child { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
 .cards li h3 { margin-top: 0; }
+.price-cards { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+@media (min-width: 900px) { .price-cards { grid-template-columns: repeat(4, 1fr); } }
+.price-cards li { background: rgba(22,22,30,0.78); border: 1px solid #3a3220; border-radius: 10px; padding: 20px; }
+.price-cards li h3 { margin-top: 0; }
 table { width: 100%; border-collapse: collapse; }
-th, td { padding: 12px 18px 12px 0; text-align: left; }
+th, td { padding: 10px 12px 10px 0; text-align: left; }
+.table-wrap { overflow-x: auto; }
 th:last-child, td:last-child { padding-right: 0; }
 .features { columns: 1; }
 blockquote { background: rgba(22,22,30,0.78); border-left: 4px solid #d4af37; margin: 20px 0; padding: 18px 22px; }
