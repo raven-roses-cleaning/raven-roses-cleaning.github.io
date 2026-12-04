@@ -8,14 +8,8 @@
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600;700&family=EB+Garamond:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 <style>
-.popup-overlay { display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.75); z-index: 100; align-items: center; justify-content: center; padding: 20px; }
-.popup-overlay.open { display: flex; }
-.popup-box { background: #1d1d23; color: #f3e9c8; border: 1px solid #d4af37; border-radius: 6px; padding: 24px; max-width: 480px; text-align: center; }
-.popup-box a { color: #f5d76e; }
-</style>
-<style>
 .site-form label { display: block; margin: 12px 0; }
-.site-form input, .site-form select, .site-form textarea { width: 100%; margin-top: 6px; padding: 10px; background: #0b0b0f; color: #f3e9c8; border: 1px solid #6b5a2a; border-radius: 6px; font-size: 18px; font-family: inherit; }
+.site-form input, .site-form select, .site-form textarea { width: 100%; margin-top: 6px; padding: 10px; background: #0b0b0f; color: #f3e9c8; border: 1px solid #6b5a2a; border-radius: 6px; font-size: 19px; font-family: inherit; }
 .site-form textarea { resize: vertical; }
 .site-form .checkbox-label input { width: auto; margin-right: 8px; }
 .newsletter-form input[type="checkbox"] { width: auto; margin-right: 8px; }
@@ -23,6 +17,7 @@
 .form-status.sent { color: #b5e6a2; }
 .error { color: #f0a35e; }
 .owner-photo { border-radius: 50%; border: 2px solid #d4af37; }
+.page-links { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin: 28px 0 0; }
 </style>
 <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
 <link rel="icon" type="image/png" sizes="512x512" href="/icon-512.png">
@@ -35,36 +30,39 @@
   <div class="wrap">
     <p class="brand">Raven &amp; Roses Cleaning Co.</p>
     <nav aria-label="Main">
-      <a href="#services">Services</a>
-      <a href="#testimonials">Testimonials</a>
-      <a href="#pricing">Pricing</a>
-      <a href="#gallery">Gallery</a>
-      <a href="#about">About</a>
-      <a href="#" id="waitlist-link">Waitlist</a>
-      <a href="#newsletter">Newsletter</a>
-      <a href="#contact">Contact</a>
+      <a href="index.html">Home</a>
+      <a href="gallery.html">Gallery</a>
+      <a href="testimonials.html">Testimonials</a>
+      <a href="gift-certificates.html">Gift Certificates</a>
+      <a href="contact.html">Contact</a>
     </nav>
   </div>
 </header>
 
 <main>
   <!-- HERO -->
-  <section class="hero" id="top">
+  <section class="hero">
     <div class="wrap">
       <p class="kicker">Nanaimo and Surrounding Areas</p>
       <h1>Raven &amp; Roses Cleaning Co.</h1>
       <p class="tagline">Smart Cleaning. Beautiful Results.</p>
       <p>We are proud to provide our community with quality service, so you get exactly the clean your home needs, nothing you don't.</p>
       <div class="buttons">
-        <a class="btn" href="../forms-app/index.html">Request a walkthrough</a>
+        <a class="btn" href="contact.html">Request a walkthrough</a>
         <a class="btn" href="tel:+17782684183">Call 778-268-4183</a>
       </div>
       <p class="note">Forms are inquiry-only. You will be contacted directly.</p>
+      <div class="page-links">
+        <a class="btn" href="contact.html">Contact</a>
+        <a class="btn" href="gallery.html">Gallery</a>
+        <a class="btn" href="testimonials.html">Testimonials</a>
+        <a class="btn" href="gift-certificates.html">Gift Certificates</a>
+      </div>
     </div>
   </section>
 
-  <!-- SERVICES -->
-  <section id="services">
+<!-- SERVICES -->
+  <section>
     <div class="wrap">
       <h2>Services</h2>
       <p>Raven &amp; Roses Cleaning Co. is committed to getting the job done. You can count on us to be professional, timely, efficient and make sure you are satisfied every step of the way.</p>
@@ -87,9 +85,8 @@
     </div>
   </section>
 
-
-  <!-- PRICING -->
-  <section id="pricing">
+<!-- PRICING -->
+  <section>
     <div class="wrap">
       <h2>Simple, Honest Pricing — A Great Deal, With No Surprises</h2>
       <p><strong>Regular cleanings starting at $50 per hour + GST.</strong> Supplies included, pet, kid &amp; eco-friendly products included.</p>
@@ -107,157 +104,6 @@
         <tr><td>2.5 hours</td><td>$125 + GST</td><td>$137.50 + GST</td></tr>
         <tr><td>3 hours</td><td>$150 + GST</td><td>$165 + GST</td></tr>
       </table>
-      <h3 id="request-walkthrough">Request a Walkthrough — Right Here</h3>
-      <p>Request a walkthrough to get your personalized cleaning plan and your price. Walkthroughs usually take 30-45 minutes and are complimentary. Nothing on this form is priced or booked automatically. Move-in/out cleans don’t need a walkthrough — choose “Move in-out” as the service type below and we’ll confirm your booking directly.</p>
-      <form id="form-quote-home" class="site-form" novalidate>
-        <label>Full name * <input name="name" type="text" required autocomplete="name"></label>
-        <label>Phone <input name="phone" type="tel" autocomplete="tel"></label>
-        <label>Email <input name="email" type="email" autocomplete="email"></label>
-        <p class="note">Please give at least a phone number or an email address so you can be contacted.</p>
-        <label>Area / town * <input name="area" type="text" required placeholder="e.g. Nanaimo"></label>
-        <label>Service type *
-          <select name="service" required>
-            <option value="">Choose…</option>
-            <option>Maintenance</option>
-            <option>Deep clean</option>
-            <option>Move in-out</option>
-          </select>
-        </label>
-        <label>Frequency *
-          <select name="frequency" required>
-            <option value="">Choose…</option>
-            <option>Weekly</option>
-            <option>Biweekly</option>
-            <option>2 times a month</option>
-            <option>Monthly</option>
-            <option>One-off</option>
-          </select>
-        </label>
-        <label>Home size *
-          <select name="size" required>
-            <option value="">Choose…</option>
-            <option>1 bed / 1 bath</option>
-            <option>2 bed / 1 bath</option>
-            <option>2 bed / 2 bath</option>
-            <option>3 bed / 2 bath</option>
-            <option>3 bed / 2+ bath</option>
-            <option>4 bed / 2 bath</option>
-            <option>4 bed / 3 bath</option>
-            <option>5+ bed</option>
-          </select>
-        </label>
-        <label>Notes <textarea name="notes" rows="3" placeholder="Anything we should know about the home or the clean?"></textarea></label>
-        <button type="submit" class="btn primary">Send Walkthrough Request</button>
-      </form>
-      <p class="form-status" id="quote-status" aria-live="polite"></p>
-      <p class="note">Frequencies: Weekly, Biweekly, 2x a month, or Monthly. You will be contacted directly.</p>
-    </div>
-  </section>
-
-  <!-- GIFT CERTIFICATES -->
-  <section id="gift-certificates">
-    <div class="wrap">
-      <h2>Gift Certificates</h2>
-      <p>Available in any denomination.</p>
-      <p>Perfect gifts for the busy people in your life.</p>
-      <p>Birthdays, Holidays, Parents Days, New parents, and more.</p>
-      <p><a class="btn" href="../forms-app/index.html">Ask about a gift certificate</a></p>
-    </div>
-  </section>
-
-  <!-- TESTIMONIALS -->
-  <section id="testimonials">
-    <div class="wrap">
-      <h2>What Our Clients Say</h2>
-      <p>Raven &amp; Roses Cleaning Co. is invested in making sure that you are happy with all the services we provide. Have a look at what some of our clients have to say about us.</p>
-      <blockquote><p>“Very pleased with how quick and detailed Krystal was”</p></blockquote>
-      <blockquote><p>“I appreciate that Krystal noted what had to be done and did it. She was also very respectful of my home.”</p></blockquote>
-      <blockquote><p>“Extremely fair prices, especially a bonus, all cleaners and supplies needed are brought”</p></blockquote>
-      <blockquote><p>“Krystal is very professional and is a delightful person; a pleasure to have in my home.”</p></blockquote>
-      <blockquote><p>“I will be getting Krystal as long as she does this. Very quick and efficient and excellent with my pups!”</p></blockquote>
-      <blockquote><p>“I have been with Raven &amp; Roses Cleaning for over 3 years now and have been thrilled with everything. Krystal is always on time and accommodating to extra requests, doing a little extra or changing the routine. I trust her and am happy to recommend her to anyone looking for a reliable cleaning service.”</p></blockquote>
-      <blockquote><p>“We've had Krystal cleaning our house for a while now. She always does an exceptional job, even when she has to negotiate three dogs and two cats. She really helps support our busy household and I never have to wonder if the job is done well! I would also add that she is excellent at communication, and is incredibly reliable.”</p></blockquote>
-      <blockquote><p>“Krystal does an awesome job every time. She has to negotiate multiple dogs and cats and guinea pigs, and the house is always sparkling when we come home. She is a real support to us and our busy household!”</p></blockquote>
-      <blockquote><p>“Great service, always on time and extra helpful.”</p></blockquote>
-    </div>
-  </section>
-
-  <!-- GALLERY — REAL WORK FROM OLD WEBSITE, SELECTED -->
-  <section id="gallery">
-    <div class="wrap">
-      <h2>Gallery</h2>
-      <div class="gallery-placeholder" aria-label="Gallery">
-        <p>Kitchen, before &amp; after<br><img src="gallery-new/kitchen-before-after.jpg" alt="Kitchen before and after" style="max-width:100%"></p>
-        <p>Faucet and sink, before &amp; after<br><img src="gallery-new/faucet-sink-before-after.jpg" alt="Faucet and sink before and after" style="max-width:100%"></p>
-        <p>Oven glass, before &amp; after<br><img src="gallery-new/oven-glass-before-after.jpg" alt="Oven glass before and after" style="max-width:100%"></p>
-        <p>Oven interior, before &amp; after<br><img src="gallery-new/oven-interior-before-after.jpg" alt="Oven interior before and after" style="max-width:100%"></p>
-        <p>Kitchen, before &amp; after<br><img src="gallery-new/kitchen-collage.jpg" alt="Kitchen before and after" style="max-width:100%"></p>
-        <p>Floor tiles, before &amp; after<br><img src="gallery-new/floor-tiles.jpg" alt="Floor tiles before and after" style="max-width:100%"></p>
-        <p>Range hood fan, before &amp; after<br><img src="gallery-new/range-hood-fan-before-after.jpg" alt="Range hood fan before and after" style="max-width:100%"></p>
-        <p>Bathroom, before &amp; after<br><img src="gallery-new/bathroom-collage.jpg" alt="Bathroom before and after" style="max-width:100%"></p>
-        <p>Finished shower<br><img src="gallery-new/shower.jpg" alt="Finished shower" style="max-width:100%"></p>
-        <p>Shower, before &amp; after<br><img src="gallery-new/shower-collage.jpg" alt="Shower before and after" style="max-width:100%"></p>
-        <p>Window track, before &amp; after<br><img src="gallery-new/window-track-before-after.png" alt="Window track before and after" style="max-width:100%"></p>
-     </div>
-    </div>
-  </section>
-
-  <!-- ABOUT -->
-  <section id="about">
-    <div class="wrap">
-      <h2>A Bit About Us</h2>
-      <p>We believe great service begins and ends with experienced and friendly professionals. We complete projects efficiently and on schedule, and go above and beyond to form lasting relationships with our clients.</p>
-      <h3>About the Owner</h3>
-      <p><img class="owner-photo" src="krystal-owner.jpg" alt="Krystal McGee, owner of Raven &amp; Roses Cleaning Co." width="150" height="150"></p>
-      <p>At home, with my husband and our 2 boys, I run my own personal zoo — a large beautiful dog, 2 cats, and 3 turtles — so I know what a lived-in house really looks like.</p>
-      <p>A clean house helps with an organized mind — at least it is for me. That is why we do what we do: a tidy, calm home makes the rest of the week easier.</p>
-      <p>We are exclusively a Vancouver Island business, and we would love to grow to be able to provide services to many across Vancouver Island. We are excited to serve our community! We source our supplies and cleaners on Vancouver Island.</p>
-      <p>We always use Pet, Kid &amp; Eco-Friendly cleaning products because we also love our home, family and pets!</p>
-      <p>Serving Nanaimo since February 2023.</p>
-    </div>
-  </section>
-  
-  
-  <!-- HIRING -->
-  <section id="hiring">
-    <div class="wrap">
-      <h2>We Are Accepting Resumes</h2>
-      <p>If you are interested in joining our cleaning team, we would be delighted to review your resume.</p>
-      <p><a class="btn" href="../forms-app/index.html">Apply — open the forms app</a> or email <a href="mailto:ravenrosescleaning@gmail.com">ravenrosescleaning@gmail.com</a></p>
-      <p class="note">No pay rates are listed on this site. Pay is discussed directly during hiring.</p>
-    </div>
-  </section>
-
-  <!-- NEWSLETTER -->
-  <section id="newsletter">
-    <div class="wrap">
-      <h2>Raven &amp; Roses Updates</h2>
-      <p>Sign up for Raven &amp; Roses updates — we will only email you if you sign up here.</p>
-      <p class="note">Opt-in only. Only people who sign up here will be emailed, and you can unsubscribe at any time. This form does NOT send a newsletter by itself – it only records your opt-in.</p>
-      <form id="form-newsletter-home" class="newsletter-form" novalidate>
-        <label>Full name * <input type="text" name="name" placeholder="Your name" autocomplete="name" required></label>
-        <label>Email * <input type="email" name="email" placeholder="Your email" autocomplete="email" required></label>
-        <label>Phone (optional) <input type="tel" name="phone" placeholder="Your phone (optional)" autocomplete="tel"></label>
-        <label class="checkbox-label"><input type="checkbox" name="optin" required> Yes, I want Raven &amp; Roses updates by email *</label>
-        <button class="btn primary" type="submit">Sign Up for Updates</button>
-      </form>
-      <p class="form-status" id="newsletter-status" aria-live="polite"></p>
-    </div>
-  </section>
-
-  <!-- CONTACT -->
-  <section id="contact">
-    <div class="wrap">
-      <h2>Get in Touch</h2>
-      <p>Contact Krystal McGee:</p>
-      <p>Feel free to reach out with any questions, we would love to hear from you.</p>
-      <p>Based in Nanaimo, BC, Canada</p>
-      <p>Phone: <a href="tel:+17782684183">778-268-4183</a><br>
-      Email: <a href="mailto:ravenrosescleaning@gmail.com">ravenrosescleaning@gmail.com</a><br>
-      Facebook: <a href="https://facebook.com/RavenRosesCleaningCo">facebook.com/RavenRosesCleaningCo</a></p>
-      <p>Have a question, comment or suggestion? We would love to hear from you.</p>
-      <p><a class="btn primary" href="../forms-app/index.html">Forms — walkthrough, contact, hiring</a></p>
-      <p class="note">Forms are inquiry-only. You will be contacted directly.</p>
     </div>
   </section>
 </main>
@@ -265,258 +111,8 @@
 <footer>
   <div class="wrap">
     <p>Raven &amp; Roses Cleaning Co. — Nanaimo, BC, Canada — 778-268-4183</p>
+    <p><a href="../forms-app/index.html">We're accepting resumes — apply here</a></p>
   </div>
 </footer>
-  <!-- WAITLIST POP-UP — the waitlist is closed; visitors are directed to the walkthrough (Krystal, 2026-11-18) -->
-  <div class="popup-overlay" id="waitlist-popup" role="dialog" aria-modal="true">
-    <div class="popup-box">
-      <p>We are currently accepting new clients, please <a href="../forms-app/index.html">request a walkthrough</a>.</p>
-      <p><button class="btn" type="button" id="waitlist-popup-close">Close</button></p>
-    </div>
-  </div>
-<script>
-(function () {
-  var popup = document.getElementById("waitlist-popup");
-  var link = document.getElementById("waitlist-link");
-  var closeBtn = document.getElementById("waitlist-popup-close");
-  function openPopup(ev) { if (ev) ev.preventDefault(); popup.classList.add("open"); closeBtn.focus(); }
-  function closePopup() { popup.classList.remove("open"); }
-  link.addEventListener("click", openPopup);
-  closeBtn.addEventListener("click", closePopup);
-  popup.addEventListener("click", function (ev) { if (ev.target === popup) closePopup(); });
-  document.addEventListener("keydown", function (ev) { if (ev.key === "Escape") closePopup(); });
-})();
-</script>
-<script>
-(function () {
-  "use strict";
-  // Same live backend as the forms app: Raven Forms Apps Script web app.
-  // Submissions POST via a hidden iframe (NOT fetch) because the endpoint
-  // answers a POST with a 302 redirect and following it with a POST gives
-  // HTTP 411. A plain form POST to a hidden iframe avoids that.
-  var FORM_ENDPOINT = "https://script.google.com/macros/s/AKfycbzJSTNksrCbxVDLmZI78JgB72DddKLnCCJlqAmDYnot9UpaV-ditN7ooGRSBIrdPlwt/exec";
-  // Sheet column names per form (matches each tab's row-1 headers).
-  var SHEET_FIELDS = {
-    quote: { name: "Name", phone: "Phone", email: "Email", area: "Area", service: "Service", frequency: "Frequency", size: "Home size", notes: "Notes" },
-    newsletter: { name: "Name", email: "Email", phone: "Phone", optin: "Opt-in" }
-  };
-  var TITLES = { quote: "Quote Request", newsletter: "Newsletter Signup" };
-  var LABELS = { name: "Full name", phone: "Phone", email: "Email", area: "Area / town", service: "Service type", frequency: "Frequency", size: "Home size", notes: "Notes", optin: "Opt-in" };
-  var ATTEMPT_LOG_KEY = "ravenFormsAttemptsV1";
-  function logAttempt(attempt) {
-    try {
-      var list = JSON.parse(localStorage.getItem(ATTEMPT_LOG_KEY) || "[]");
-      var i, found = false;
-      for (i = 0; i < list.length; i++) {
-        if (list[i].id === attempt.id) { list[i] = attempt; found = true; break; }
-      }
-      if (!found) list.push(attempt);
-      localStorage.setItem(ATTEMPT_LOG_KEY, JSON.stringify(list.slice(-50)));
-    } catch (e) { /* private mode / storage blocked - do not break submit */ }
-  }
-  function sendFailureReport(attempt) {
-    try {
-      var iframe = document.createElement("iframe");
-      iframe.name = "raven-forms-failure-target";
-      iframe.style.display = "none";
-      iframe.setAttribute("aria-hidden", "true");
-      document.body.appendChild(iframe);
-      var f = document.createElement("form");
-      f.method = "POST";
-      f.action = FORM_ENDPOINT;
-      f.target = "raven-forms-failure-target";
-      f.style.display = "none";
-      var fields = {
-        formType: "attempt-log",
-        "AttemptId": attempt.id,
-        "AttemptTime": attempt.time,
-        "OriginalForm": attempt.form,
-        "Name": attempt.name,
-        "Email": attempt.email,
-        "Error": attempt.error || "confirmation not received within 60 seconds"
-      };
-      Object.keys(fields).forEach(function (k) {
-        var input = document.createElement("input");
-        input.type = "hidden"; input.name = k; input.value = fields[k];
-        f.appendChild(input);
-      });
-      document.body.appendChild(f);
-      f.submit();
-    } catch (e) { /* failure report is best-effort only */ }
-  }
-  function pollForSavedRow(attemptId, onFound) {
-    var url = FORM_ENDPOINT + "?attemptId=" + encodeURIComponent(attemptId) + "&_=" + Date.now();
-    var settled = false;
-    function settle(found) { if (settled) return; settled = true; onFound(found); }
-    function pollViaJsonp(onResult) {
-      var cbName = "ravenFormsCheck_" + String(attemptId).replace(/[^a-zA-Z0-9]/g, "") + "_" + Date.now().toString(36);
-      var script = document.createElement("script");
-      var jsonpDone = false;
-      function jsonpSettle(result) {
-        if (jsonpDone) return;
-        jsonpDone = true;
-        try { delete window[cbName]; } catch (e) { window[cbName] = undefined; }
-        if (script.parentNode) script.parentNode.removeChild(script);
-        onResult(result);
-      }
-      window[cbName] = function (payload) { jsonpSettle(payload && payload.found ? true : false); };
-      script.onerror = function () { jsonpSettle(null); };
-      script.src = FORM_ENDPOINT + "?attemptId=" + encodeURIComponent(attemptId) + "&callback=" + encodeURIComponent(cbName) + "&_=" + Date.now();
-      document.body.appendChild(script);
-      setTimeout(function () { jsonpSettle(null); }, 6000);
-    }
-    var controller = null, fetchTimer = null;
-    try {
-      if (typeof AbortController !== "undefined") {
-        controller = new AbortController();
-        fetchTimer = setTimeout(function () { try { controller.abort(); } catch (e) {} }, 5000);
-      }
-      fetch(url, controller ? { signal: controller.signal } : {})
-        .then(function (resp) { return resp.json(); })
-        .catch(function () { return null; })
-        .then(function (payload) {
-          if (fetchTimer) clearTimeout(fetchTimer);
-          if (payload && payload.found) { settle(true); return; }
-          if (payload && typeof payload.found === "boolean") { settle(false); return; }
-          pollViaJsonp(function (result) { settle(result === true); });
-        })
-        .catch(function () {
-          if (fetchTimer) clearTimeout(fetchTimer);
-          pollViaJsonp(function (result) { settle(result === true); });
-        });
-    } catch (e) {
-      pollViaJsonp(function (result) { settle(result === true); });
-    }
-  }
-  function sendSubmission(key, data, onDone) {
-    var params = { formType: key };
-    var map = SHEET_FIELDS[key] || {};
-    Object.keys(map).forEach(function (f) { params[map[f]] = data[f] || ""; });
-    var attempt = {
-      id: "att-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8),
-      time: new Date().toISOString(),
-      form: key,
-      name: data.name || "",
-      email: data.email || "",
-      status: "pending",
-      error: ""
-    };
-    logAttempt(attempt);
-    params.AttemptId = attempt.id;
-    var done = false, pollTimer = null, timer = null;
-    function stopPolling() { if (pollTimer) { clearTimeout(pollTimer); pollTimer = null; } }
-    function finish(ok) {
-      if (done) return;
-      done = true;
-      if (timer) clearTimeout(timer);
-      stopPolling();
-      attempt.status = ok ? "sent" : "unconfirmed";
-      if (!ok) attempt.error = "confirmation not received within 60 seconds";
-      logAttempt(attempt);
-      if (!ok) sendFailureReport(attempt);
-      onDone(ok);
-    }
-    timer = setTimeout(function () { finish(false); }, 60000);
-    var iframe = document.createElement("iframe");
-    iframe.name = "raven-forms-target";
-    iframe.style.display = "none";
-    iframe.setAttribute("aria-hidden", "true");
-    iframe.addEventListener("load", function () {
-      if (iframe.getAttribute("data-submitted") === "1") finish(true);
-    });
-    document.body.appendChild(iframe);
-    var f = document.createElement("form");
-    f.method = "POST";
-    f.action = FORM_ENDPOINT;
-    f.target = "raven-forms-target";
-    f.style.display = "none";
-    Object.keys(params).forEach(function (k) {
-      var input = document.createElement("input");
-      input.type = "hidden"; input.name = k; input.value = params[k];
-      f.appendChild(input);
-    });
-    document.body.appendChild(f);
-    iframe.setAttribute("data-submitted", "1");
-    f.submit();
-    function schedulePoll(delayMs) {
-      if (done) return;
-      pollTimer = setTimeout(function () {
-        if (done) return;
-        pollForSavedRow(attempt.id, function (found) {
-          if (done) return;
-          if (found) { finish(true); return; }
-          schedulePoll(3000);
-        });
-      }, delayMs);
-    }
-    schedulePoll(2000);
-  }
-  function esc(s) {
-    return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-  }
-  function wireForm(formId, statusId, key, fields) {
-    var form = document.getElementById(formId);
-    if (!form) return;
-    var status = document.getElementById(statusId);
-    form.addEventListener("submit", function (ev) {
-      ev.preventDefault();
-      var data = {};
-      fields.forEach(function (f) {
-        var el = form.elements[f];
-        if (!el) { data[f] = ""; return; }
-        if (el.type === "checkbox") { data[f] = el.checked ? "Yes, I want Raven & Roses updates by email" : ""; return; }
-        data[f] = (el.value || "").trim();
-      });
-      var missing = [];
-      if (!data.name) missing.push("Full name");
-      form.querySelectorAll("[required]").forEach(function (el) {
-        if (el.type !== "checkbox" && !el.value.trim()) {
-          var label = LABELS[el.name] || el.name;
-          if (missing.indexOf(label) === -1) missing.push(label);
-        }
-      });
-      if (key === "newsletter" && !form.elements["optin"].checked) missing.push("the opt-in checkbox (Yes, I want Raven & Roses updates by email)");
-      if (key !== "newsletter" && !data.phone && !data.email) missing.push("a phone number or an email address");
-      if (key === "newsletter" && !data.email) missing.push("an email address");
-      var oldErr = form.querySelector(".error");
-      if (oldErr) oldErr.remove();
-      if (missing.length) {
-        var p = document.createElement("p");
-        p.className = "error";
-        p.textContent = "Please complete: " + missing.join(", ") + ".";
-        form.prepend(p);
-        return;
-      }
-      var submitBtn = form.querySelector("button[type=submit]");
-      var btnLabel = submitBtn ? submitBtn.textContent : "";
-      if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = "Sending\u2026"; }
-      sendSubmission(key, data, function (sent) {
-        if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = btnLabel; }
-        status.className = sent ? "form-status sent" : "form-status error";
-        status.textContent = "";
-        if (sent) {
-          status.textContent = key === "newsletter"
-            ? "Sent \u2014 thank you. You are signed up for Raven & Roses updates (opt-in only)."
-            : "Sent \u2014 thank you. Your inquiry was received by Raven & Roses and you will be contacted directly.";
-          form.reset();
-        } else {
-          status.textContent = "We could not confirm your inquiry was received just now \u2014 it may still have saved. To be sure Krystal sees it, please email instead: ";
-          var lines = [TITLES[key], ""];
-          fields.forEach(function (f) { if (data[f]) lines.push((LABELS[f] || f) + ": " + data[f]); });
-          lines.push("", "This is an inquiry only. You will be contacted directly.");
-          var a = document.createElement("a");
-          a.href = "mailto:ravenrosescleaning@gmail.com?subject=" + encodeURIComponent("Raven & Roses \u2014 " + TITLES[key] + " \u2014 " + data.name) + "&body=" + encodeURIComponent(lines.join("\n"));
-          a.textContent = "Email this inquiry instead";
-          status.appendChild(a);
-          status.appendChild(document.createTextNode(" \u2014 or call / text 778-268-4183."));
-        }
-        status.scrollIntoView({ block: "nearest" });
-      });
-    });
-  }
-  wireForm("form-quote-home", "quote-status", "quote", ["name", "phone", "email", "area", "service", "frequency", "size", "notes"]);
-  wireForm("form-newsletter-home", "newsletter-status", "newsletter", ["name", "email", "phone", "optin"]);
-})();
-</script>
 </body>
 </html>
