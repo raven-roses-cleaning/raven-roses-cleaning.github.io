@@ -341,10 +341,12 @@
   <p class="small">Shows the instructions for the job you picked at the top. Krystal adds these for each house in her manager app — if nothing shows here yet, she has not added that house’s instructions yet.</p>
   <h3 style="font-size:1rem">📍 Address</h3>
   <div id="houseAddress" class="codes-box">Pick a job above to see its address.</div>
+  <div id="houseSpecialWrap" style="display:none">
+    <h3 style="font-size:1rem">Special instructions</h3>
+    <pre id="houseSpecial" class="protect">—</pre>
+  </div>
   <h3 style="font-size:1rem">What gets done at this house</h3>
   <pre id="houseTasks" class="protect">Pick a job above to see its instructions.</pre>
-  <h3 style="font-size:1rem">Special instructions</h3>
-  <pre id="houseSpecial" class="protect">—</pre>
   <h3 style="font-size:1rem">🔑 House codes</h3>
   <div id="houseCodes" class="codes-box">Pick a job above to see its house codes.</div>
   <p class="small">Codes are blurred until you tap them. Tap to reveal at the door — they blur again after 30 seconds, or when you pick another house. Never share them.</p>
@@ -1536,6 +1538,16 @@ const HOUSE_PHOTOS = {
     {src: "caledonia-sink-closeup.jpg", cap: "Sink at the back wall \u2014 close-up"}
   ]
 };
+// Special instructions sit ABOVE the task list (Krystal, 2026-12-03 —
+// "Special instructions ALWAYS at the top"). The section is hidden entirely
+// when a house has no special instructions, instead of showing an empty box.
+function renderHouseSpecial(special){
+  var wrap = $("houseSpecialWrap"); var box = $("houseSpecial");
+  if (!wrap || !box) return;
+  if (!special) { wrap.style.display = "none"; box.innerHTML = ""; return; }
+  wrap.style.display = "";
+  box.innerHTML = linkHouseText(special);
+}
 function renderHousePhotos(key){
   var wrap = $("housePhotosWrap"); var box = $("housePhotos");
   if (!wrap || !box) return;
@@ -1556,16 +1568,16 @@ function renderHouses(){
   if (!displayName) {
     var noClients = session && session.name && session.role !== "review" && session.role !== "Manager" && ownClientList().length === 0;
     $("houseTasks").textContent = noClients ? "No clients assigned to you yet — Krystal will set your schedule." : "Pick a job above to see its instructions.";
-    $("houseSpecial").textContent = "—"; renderHouseCodes(""); renderHousePhotos(""); return;
+    renderHouseSpecial(""); renderHouseCodes(""); renderHousePhotos(""); return;
   }
   if (session && session.name && session.role !== "review" && session.role !== "Manager") {
     var allowed = ownClientList().some(function (c) { return c[0] === currentJobName(); });
-    if (!allowed) { $("houseTasks").textContent = "This house is not one of your assigned clients."; $("houseSpecial").textContent = "—"; renderHouseCodes(""); renderHousePhotos(""); return; }
+    if (!allowed) { $("houseTasks").textContent = "This house is not one of your assigned clients."; renderHouseSpecial(""); renderHouseCodes(""); renderHousePhotos(""); return; }
   }
   const h = name ? houseInstructions[name] : null;
-  if (!h) { $("houseTasks").textContent = "No instructions added for " + displayName + " yet — Krystal adds these in her manager app."; $("houseSpecial").textContent = "No special instructions added yet."; renderHouseCodes(""); renderHousePhotos(""); return; }
+  if (!h) { $("houseTasks").textContent = "No instructions added for " + displayName + " yet — Krystal adds these in her manager app."; renderHouseSpecial(""); renderHouseCodes(""); renderHousePhotos(""); return; }
   $("houseTasks").innerHTML = linkHouseText(h.tasks || "No tasks listed for this house yet.");
-  $("houseSpecial").innerHTML = linkHouseText(h.special || "No special instructions for this house.");
+  renderHouseSpecial(h.special || "");
   renderHouseCodes(h.codes || "");
   renderHousePhotos(name);
 }
@@ -3433,7 +3445,7 @@ function renderHouseCodes(codes) {
   var box = $("houseCodes"); if (!box) return;
   if (!codes) {
     box.setAttribute("data-codes", "");
-    box.innerHTML = "No house codes added for this house yet — Krystal adds them in her manager app.";
+    box.innerHTML = "No house codes for this house yet.";
     return;
   }
   box.setAttribute("data-codes", codes);
