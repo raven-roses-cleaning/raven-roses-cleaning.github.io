@@ -76,7 +76,7 @@
             <option>Office</option>
           </select>
         </label>
-        <label>Frequency *
+        <label id="frequency-field">Frequency * (for Regular and Office cleans)
           <select name="frequency" required>
             <option value="">Choose…</option>
             <option>Weekly</option>
@@ -85,19 +85,17 @@
             <option>Monthly</option>
           </select>
         </label>
-        <label>Home size *
-          <select name="size" required>
-            <option value="">Choose…</option>
-            <option>1 bed / 1 bath</option>
-            <option>2 bed / 1 bath</option>
-            <option>2 bed / 2 bath</option>
-            <option>3 bed / 2 bath</option>
-            <option>3 bed / 2+ bath</option>
-            <option>4 bed / 2 bath</option>
-            <option>4 bed / 3 bath</option>
-            <option>5+ bed</option>
-          </select>
-        </label>
+        <div class="field" id="size-field">
+          <span class="field-label">Home size *</span>
+          <div class="room-counts">
+            <label class="room-row"><span>Bedrooms</span><input name="bedrooms" type="number" min="0" step="1" inputmode="numeric" placeholder="0"></label>
+            <label class="room-row"><span>Bathrooms</span><input name="bathrooms" type="number" min="0" step="1" inputmode="numeric" placeholder="0"></label>
+            <label class="room-row"><span>Kitchens</span><input name="kitchens" type="number" min="0" step="1" inputmode="numeric" placeholder="0"></label>
+            <label class="room-row"><span>Living rooms</span><input name="livingrooms" type="number" min="0" step="1" inputmode="numeric" placeholder="0"></label>
+            <label class="room-row"><span>Offices</span><input name="offices" type="number" min="0" step="1" inputmode="numeric" placeholder="0"></label>
+          </div>
+          <input type="hidden" name="size" required>
+        </div>
         <label>Notes <textarea name="notes" rows="3" placeholder="Anything we should know about the home or the clean?"></textarea></label>
         <button type="submit" class="btn primary">Send Walkthrough Request</button>
       </form>
@@ -363,6 +361,55 @@
     });
   }
   wireForm("form-quote-home", "quote-status", "quote", ["name", "phone", "email", "area", "service", "frequency", "size", "notes"]);
+  // Frequency only applies to Regular and Office cleans: show the field
+  // only when one of those is picked; hide it (and don't require it) for
+  // Drop-In and Move in-out.
+  (function () {
+    var form = document.getElementById("form-quote-home");
+    if (!form) return;
+    var service = form.querySelector('select[name="service"]');
+    var freqLabel = document.getElementById("frequency-field");
+    var freq = form.querySelector('select[name="frequency"]');
+    if (!service || !freqLabel || !freq) return;
+    function updateFrequency() {
+      var show = service.value === "Regular" || service.value === "Office";
+      freqLabel.style.display = show ? "" : "none";
+      if (show) { freq.setAttribute("required", ""); }
+      else { freq.removeAttribute("required"); freq.value = ""; }
+    }
+    service.addEventListener("change", updateFrequency);
+    updateFrequency();
+  })();
+  // Home size is now a count per room: combine the counts into the single
+  // "size" value the form sends (e.g. "2 bed, 2 bath, 1 kitchen").
+  (function () {
+    var form = document.getElementById("form-quote-home");
+    if (!form) return;
+    var size = form.querySelector('input[name="size"]');
+    if (!size) return;
+    var rooms = [
+      ["bedrooms", "bed"],
+      ["bathrooms", "bath"],
+      ["kitchens", "kitchen"],
+      ["livingrooms", "living room"],
+      ["offices", "office"]
+    ];
+    function updateSize() {
+      var parts = [];
+      rooms.forEach(function (r) {
+        var el = form.querySelector('input[name="' + r[0] + '"]');
+        if (!el) return;
+        var n = parseInt(el.value, 10);
+        if (n > 0) parts.push(n + " " + r[1]);
+      });
+      size.value = parts.join(", ");
+    }
+    rooms.forEach(function (r) {
+      var el = form.querySelector('input[name="' + r[0] + '"]');
+      if (el) el.addEventListener("input", updateSize);
+    });
+    updateSize();
+  })();
   wireForm("form-newsletter-home", "newsletter-status", "newsletter", ["name", "email", "phone", "optin"]);
   wireForm("form-contact-home", "contact-status", "contact", ["name", "email", "phone", "subject", "message"]);
 })();

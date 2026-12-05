@@ -37,6 +37,11 @@ h3 { font-family: "Cinzel Decorative", serif; font-size: 22px; font-weight: 400;
 .price-cards li h3 { margin-top: 0; }
 table { width: 100%; border-collapse: collapse; }
 .sparkle { color: #f5d76e; font-size: 1.1em; }
+.field { display: block; margin: 12px 0; }
+.field-label { display: block; margin-bottom: 6px; }
+.room-counts { display: block; }
+.room-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 8px 0; }
+.room-row input { width: 100px; padding: 10px; background: #0b0b0f; color: #f3e9c8; border: 1px solid #6b5a2a; border-radius: 6px; font-size: 22px; font-family: inherit; text-align: center; }
 th, td { padding: 10px 12px 10px 0; text-align: left; }
 .table-wrap { overflow-x: auto; }
 th:last-child, td:last-child { padding-right: 0; }
