@@ -38,6 +38,7 @@ h3 { font-family: "Cinzel Decorative", serif; font-size: 22px; font-weight: 400;
 .price-cards li h3 { margin-top: 0; }
 table { width: 100%; border-collapse: collapse; }
 .sparkle { color: #f5d76e; font-size: 1.1em; }
+.frequency-note { font-weight: 700; color: #f5d76e; font-size: 24px; }
 .field { display: block; margin: 12px 0; }
 .field-label { display: block; margin-bottom: 6px; }
 .room-counts { display: block; }
