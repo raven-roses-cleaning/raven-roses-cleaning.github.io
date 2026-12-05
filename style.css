@@ -36,6 +36,7 @@ h3 { font-family: "Cinzel Decorative", serif; font-size: 22px; font-weight: 400;
 .price-cards li { background: rgba(22,22,30,0.78); border: 1px solid #3a3220; border-radius: 10px; padding: 14px; }
 .price-cards li h3 { margin-top: 0; }
 table { width: 100%; border-collapse: collapse; }
+.sparkle { color: #f5d76e; font-size: 1.1em; }
 th, td { padding: 10px 12px 10px 0; text-align: left; }
 .table-wrap { overflow-x: auto; }
 th:last-child, td:last-child { padding-right: 0; }
