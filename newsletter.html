@@ -37,7 +37,7 @@
       <a href="newsletter.html">Newsletter</a>
       <a href="about.html">About Us</a>
       <a href="contact.html">Contact</a>
-      <a href="../forms-app/index.html">Apply Now</a>
+      <a href="../forms-app/index.html#hiring">Apply Now</a>
     </nav>
   </div>
 </header>
@@ -52,7 +52,6 @@
       <form id="form-newsletter-home" class="newsletter-form" novalidate>
         <label>Full name * <input type="text" name="name" placeholder="Your name" autocomplete="name" required></label>
         <label>Email * <input type="email" name="email" placeholder="Your email" autocomplete="email" required></label>
-        <label>Phone (optional) <input type="tel" name="phone" placeholder="Your phone (optional)" autocomplete="tel"></label>
         <label class="checkbox-label"><input type="checkbox" name="optin" required> Yes, I want Raven &amp; Roses newsletter by email *</label>
         <button class="btn primary" type="submit">Sign Up for Newsletter</button>
       </form>
@@ -79,7 +78,7 @@
   // Sheet column names per form (matches each tab's row-1 headers).
   var SHEET_FIELDS = {
     quote: { name: "Name", phone: "Phone", email: "Email", area: "Area", service: "Service", frequency: "Frequency", size: "Home size", notes: "Notes" },
-    newsletter: { name: "Name", email: "Email", phone: "Phone", optin: "Opt-in" },
+    newsletter: { name: "Name", email: "Email", optin: "Opt-in" },
     contact: { name: "Name", email: "Email", phone: "Phone", subject: "Subject", message: "Message" }
   };
   var TITLES = { quote: "Quote Request", newsletter: "Newsletter Signup", contact: "Contact Message" };
@@ -297,7 +296,7 @@
     });
   }
   wireForm("form-quote-home", "quote-status", "quote", ["name", "phone", "email", "area", "service", "frequency", "size", "notes"]);
-  wireForm("form-newsletter-home", "newsletter-status", "newsletter", ["name", "email", "phone", "optin"]);
+  wireForm("form-newsletter-home", "newsletter-status", "newsletter", ["name", "email", "optin"]);
   wireForm("form-contact-home", "contact-status", "contact", ["name", "email", "phone", "subject", "message"]);
 })();
 </script>
