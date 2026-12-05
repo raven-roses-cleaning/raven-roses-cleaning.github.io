@@ -378,14 +378,12 @@
         });
         html += "</dl>";
         $("summary").innerHTML = html;
-        $("resume-reminder").hidden = (key !== "hiring");
         // Mailto fallback: pre-filled email body, nothing auto-sent.
         var lines = [FORMS[key].title, ""];
         FORMS[key].fields.forEach(function (f) {
           if (data[f]) lines.push((LABELS[f] || f) + ": " + data[f]);
         });
         lines.push("", "This is an inquiry only. You will be contacted directly.");
-        if (key === "hiring") lines.push("Resume: I will email my resume separately to ravenrosescleaning@gmail.com.");
         var subject = encodeURIComponent("Raven & Roses — " + FORMS[key].title + " — " + data.name);
         var body = encodeURIComponent(lines.join("\n"));
         $("email-instead").href = "mailto:ravenrosescleaning@gmail.com?subject=" + subject + "&body=" + body;

@@ -12,28 +12,17 @@
     <p class="kicker">RAVEN &amp; ROSES CLEANING CO.</p>
     <h1>Smart Cleaning. Beautiful Results.</h1>
     <p class="sub">Nanaimo, BC, Canada &middot; Residential cleaning</p>
-    <p class="contact-links">Contact Krystal McGee:
-      <a href="tel:+17782684183">Call / text: 778-268-4183</a> &middot;
-      <a href="mailto:ravenrosescleaning@gmail.com">ravenrosescleaning@gmail.com</a> &middot;
-      <a href="https://facebook.com/RavenRosesCleaningCo">Facebook: RavenRosesCleaningCo</a>
-    </p>
-    <p class="inquiry-banner"><strong>Inquiry only.</strong> These forms do not book a cleaning, hold a slot, or take payment. You will be contacted directly.</p>
     <p class="prototype-note">Your inquiry is sent directly to Raven &amp; Roses when you submit. See the confirmation screen after you submit.</p>
   </header>
 
   <main>
     <nav class="tabs" aria-label="Choose a form">
-      <!-- Waitlist tab — public from Sat Nov 7, 2026 (opened early, was planned Mon Nov 9) -->
-      <button type="button" class="tab" data-form="waitlist">Waitlist Signup</button>
-      <button type="button" class="tab active" data-form="quote">Request a Walkthrough</button>
-      <button type="button" class="tab" data-form="contact">General Contact</button>
-      <button type="button" class="tab" data-form="hiring">Hiring / Resume</button>
-      <button type="button" class="tab" data-form="newsletter">Newsletter Signup</button>
+      <button type="button" class="tab active" data-form="hiring">Hiring / Resume</button>
     </nav>
 
 
     <!-- 2. QUOTE -->
-    <section class="panel form-panel" id="panel-quote">
+    <section class="panel form-panel" id="panel-quote" hidden>
       <h2>Request a Walkthrough</h2>
       <p>Request a walkthrough to get your personalized cleaning plan and your price. Walkthroughs usually take 30-45 minutes and are complimentary. Nothing on this form is priced or booked automatically. Guide pricing: Regular cleanings starting at $50/hr + GST, first deep clean $55/hr + GST, 2-hour minimum (monthly cleans are a 3-hour minimum). Most homes take 2, 2.5, or 3 hours. Prices will be quoted after a walkthrough.</p>
       <form id="form-quote" novalidate>
@@ -94,9 +83,9 @@
     </section>
 
     <!-- 4. HIRING -->
-    <section class="panel form-panel" id="panel-hiring" hidden>
+    <section class="panel form-panel" id="panel-hiring">
       <h2>Join Our Cleaning Team</h2>
-      <p>Part-time, Tuesday to Friday. <strong>Please email your resume to ravenrosescleaning@gmail.com after submitting this form</strong> – a resume is required, and this prototype form does not upload files. No resume was uploaded by submitting this form.</p>
+      <p>Part-time, Tuesday to Friday.</p>
       <form id="form-hiring" novalidate>
         <label>Full name * <input name="name" type="text" required autocomplete="name"></label>
         <label>Phone <input name="phone" type="tel" autocomplete="tel"></label>
@@ -143,15 +132,13 @@
       <h3>Your inquiry summary</h3>
       <div id="summary"></div>
       <p><a id="email-instead" class="button-link" href="mailto:ravenrosescleaning@gmail.com">Email this inquiry instead</a> – this opens your email app with the details above pre-filled, so you can send a real inquiry to ravenrosescleaning@gmail.com right now if you wish.</p>
-      <p id="resume-reminder" hidden><strong>Hiring reminder:</strong> please also email your resume to <a href="mailto:ravenrosescleaning@gmail.com">ravenrosescleaning@gmail.com</a>. No resume was uploaded by this form.</p>
       <button type="button" id="back-to-forms">Back to forms</button>
     </section>
   </main>
 
   <footer>
-    <p>Raven &amp; Roses Cleaning Co. &middot; Based in Nanaimo, BC, Canada</p>
+    <p>Raven &amp; Roses Cleaning Co. &middot; Nanaimo, BC, Canada</p>
     <p><a href="tel:+17782684183">778-268-4183</a> &middot; <a href="mailto:ravenrosescleaning@gmail.com">ravenrosescleaning@gmail.com</a> &middot; <a href="https://facebook.com/RavenRosesCleaningCo">Facebook</a></p>
-    <p class="small">Inquiry only – no booking, no payment. You will be contacted directly.</p>
   </footer>
   <script src="app.js"></script>
 </body>
