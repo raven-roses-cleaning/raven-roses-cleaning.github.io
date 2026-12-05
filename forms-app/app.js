@@ -305,6 +305,16 @@
   });
   $("back-to-forms").addEventListener("click", function () { $("confirmation").hidden = true; });
 
+  // Deep link: opening the app with #hiring (or #quote, #contact,
+  // #newsletter) in the URL opens that form directly, skipping the tab list.
+  // Added 2026-12-04: "Apply Now" on the website links to #hiring so job
+  // seekers land straight on the Hiring / Resume form.
+  (function () {
+    var key = (location.hash || "").replace(/^#/, "");
+    if (key === "waitlist") key = "quote";
+    if (FORMS[key]) showPanel(key);
+  })();
+
   function esc(s) {
     return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   }
