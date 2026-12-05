@@ -85,17 +85,28 @@
             <option>Monthly</option>
           </select>
         </label>
-        <div class="field" id="size-field">
+        <div class="field" id="size-home">
           <span class="field-label">Home size *</span>
           <div class="room-counts">
+            <label class="room-row"><span>Square footage (sq ft)</span><input name="sqft" type="number" min="0" step="1" inputmode="numeric" placeholder="0"></label>
             <label class="room-row"><span>Bedrooms</span><input name="bedrooms" type="number" min="0" step="1" inputmode="numeric" placeholder="0"></label>
             <label class="room-row"><span>Bathrooms</span><input name="bathrooms" type="number" min="0" step="1" inputmode="numeric" placeholder="0"></label>
             <label class="room-row"><span>Kitchens</span><input name="kitchens" type="number" min="0" step="1" inputmode="numeric" placeholder="0"></label>
             <label class="room-row"><span>Living rooms</span><input name="livingrooms" type="number" min="0" step="1" inputmode="numeric" placeholder="0"></label>
             <label class="room-row"><span>Offices</span><input name="offices" type="number" min="0" step="1" inputmode="numeric" placeholder="0"></label>
           </div>
-          <input type="hidden" name="size" required>
         </div>
+        <div class="field" id="size-office" style="display:none">
+          <span class="field-label">Office size *</span>
+          <div class="room-counts">
+            <label class="room-row"><span>Square footage (sq ft)</span><input name="sqft_office" type="number" min="0" step="1" inputmode="numeric" placeholder="0"></label>
+            <label class="room-row"><span>Offices</span><input name="offices_office" type="number" min="0" step="1" inputmode="numeric" placeholder="0"></label>
+            <label class="room-row"><span>Bathrooms</span><input name="bathrooms_office" type="number" min="0" step="1" inputmode="numeric" placeholder="0"></label>
+            <label class="room-row"><span>Kitchens</span><input name="kitchens_office" type="number" min="0" step="1" inputmode="numeric" placeholder="0"></label>
+            <label class="room-row"><span>Meeting rooms</span><input name="meetingrooms" type="number" min="0" step="1" inputmode="numeric" placeholder="0"></label>
+          </div>
+        </div>
+        <input type="hidden" name="size" required>
         <label>Notes <textarea name="notes" rows="3" placeholder="Anything we should know about the home or the clean?"></textarea></label>
         <button type="submit" class="btn primary">Send Walkthrough Request</button>
       </form>
@@ -379,21 +390,38 @@
     service.addEventListener("change", updateFrequency);
     updateFrequency();
   })();
-  // Home size is now a count per room: combine the counts into the single
-  // "size" value the form sends (e.g. "2 bed, 2 bath, 1 kitchen").
+  // Home size / Office size: the room counts depend on the service type.
+  // Residential (Regular, Drop-In, Move in-out) shows the home fields
+  // (sq ft, bedrooms, bathrooms, kitchens, living rooms, offices).
+  // Office shows the office fields (sq ft, offices, bathrooms,
+  // kitchens, meeting rooms). The counts combine into the single
+  // "size" value the form sends (e.g. "1500 sq ft, 2 bed, 2 bath").
   (function () {
     var form = document.getElementById("form-quote-home");
     if (!form) return;
     var size = form.querySelector('input[name="size"]');
-    if (!size) return;
-    var rooms = [
+    var service = form.querySelector('select[name="service"]');
+    var homeSection = document.getElementById("size-home");
+    var officeSection = document.getElementById("size-office");
+    if (!size || !service || !homeSection || !officeSection) return;
+    var homeRooms = [
+      ["sqft", "sq ft"],
       ["bedrooms", "bed"],
       ["bathrooms", "bath"],
       ["kitchens", "kitchen"],
       ["livingrooms", "living room"],
       ["offices", "office"]
     ];
+    var officeRooms = [
+      ["sqft_office", "sq ft"],
+      ["offices_office", "office"],
+      ["bathrooms_office", "bath"],
+      ["kitchens_office", "kitchen"],
+      ["meetingrooms", "meeting room"]
+    ];
+    function isOffice() { return service.value === "Office"; }
     function updateSize() {
+      var rooms = isOffice() ? officeRooms : homeRooms;
       var parts = [];
       rooms.forEach(function (r) {
         var el = form.querySelector('input[name="' + r[0] + '"]');
@@ -403,11 +431,18 @@
       });
       size.value = parts.join(", ");
     }
-    rooms.forEach(function (r) {
+    function updateSizeVisibility() {
+      var office = isOffice();
+      homeSection.style.display = office ? "none" : "";
+      officeSection.style.display = office ? "" : "none";
+      updateSize();
+    }
+    homeRooms.concat(officeRooms).forEach(function (r) {
       var el = form.querySelector('input[name="' + r[0] + '"]');
       if (el) el.addEventListener("input", updateSize);
     });
-    updateSize();
+    service.addEventListener("change", updateSizeVisibility);
+    updateSizeVisibility();
   })();
   wireForm("form-newsletter-home", "newsletter-status", "newsletter", ["name", "email", "phone", "optin"]);
   wireForm("form-contact-home", "contact-status", "contact", ["name", "email", "phone", "subject", "message"]);
