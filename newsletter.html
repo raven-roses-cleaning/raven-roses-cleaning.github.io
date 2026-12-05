@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Newsletter — Raven &amp; Roses Cleaning Co.</title>
-<meta name="description" content="Contact Raven & Roses Cleaning Co. in Nanaimo, BC — request a walkthrough, send a message, or sign up for updates.">
+<meta name="description" content="Contact Raven & Roses Cleaning Co. in Nanaimo, BC — request a walkthrough, send a message, or sign up for the newsletter.">
 <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@400;700;900&family=EB+Garamond:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 <style>
@@ -47,14 +47,14 @@
   <section>
     <div class="wrap">
       <h2>Newsletter</h2>
-      <p>Sign up for Raven &amp; Roses updates — we will only email you if you sign up here.</p>
+      <p>Sign up for Raven &amp; Roses newsletter — we will only email you if you sign up here.</p>
       <p class="note">Opt-in only. Only people who sign up here will be emailed, and you can unsubscribe at any time. This form does NOT send a newsletter by itself – it only records your opt-in.</p>
       <form id="form-newsletter-home" class="newsletter-form" novalidate>
         <label>Full name * <input type="text" name="name" placeholder="Your name" autocomplete="name" required></label>
         <label>Email * <input type="email" name="email" placeholder="Your email" autocomplete="email" required></label>
         <label>Phone (optional) <input type="tel" name="phone" placeholder="Your phone (optional)" autocomplete="tel"></label>
-        <label class="checkbox-label"><input type="checkbox" name="optin" required> Yes, I want Raven &amp; Roses updates by email *</label>
-        <button class="btn primary" type="submit">Sign Up for Updates</button>
+        <label class="checkbox-label"><input type="checkbox" name="optin" required> Yes, I want Raven &amp; Roses newsletter by email *</label>
+        <button class="btn primary" type="submit">Sign Up for Newsletter</button>
       </form>
       <p class="form-status" id="newsletter-status" aria-live="polite"></p>
       <p><img src="raven-gazette-promo.jpg" alt="Raven Gazette — Nanaimo Edition" style="max-width:100%"></p>
@@ -245,7 +245,7 @@
       fields.forEach(function (f) {
         var el = form.elements[f];
         if (!el) { data[f] = ""; return; }
-        if (el.type === "checkbox") { data[f] = el.checked ? "Yes, I want Raven & Roses updates by email" : ""; return; }
+        if (el.type === "checkbox") { data[f] = el.checked ? "Yes, I want Raven & Roses newsletter by email" : ""; return; }
         data[f] = (el.value || "").trim();
       });
       var missing = [];
@@ -256,7 +256,7 @@
           if (missing.indexOf(label) === -1) missing.push(label);
         }
       });
-      if (key === "newsletter" && !form.elements["optin"].checked) missing.push("the opt-in checkbox (Yes, I want Raven & Roses updates by email)");
+      if (key === "newsletter" && !form.elements["optin"].checked) missing.push("the opt-in checkbox (Yes, I want Raven & Roses newsletter by email)");
       if (key !== "newsletter" && !data.phone && !data.email) missing.push("a phone number or an email address");
       if (key === "newsletter" && !data.email) missing.push("an email address");
       var oldErr = form.querySelector(".error");
@@ -277,7 +277,7 @@
         status.textContent = "";
         if (sent) {
           status.textContent = key === "newsletter"
-            ? "Sent \u2014 thank you. You are signed up for Raven & Roses updates (opt-in only)."
+            ? "Sent \u2014 thank you. You are signed up for Raven & Roses newsletter (opt-in only)."
             : "Sent \u2014 thank you. Your inquiry was received by Raven & Roses and you will be contacted directly.";
           form.reset();
         } else {
