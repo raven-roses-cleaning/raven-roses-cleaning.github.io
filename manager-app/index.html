@@ -240,7 +240,7 @@
 <section class="mgr-section" data-section="schedule">
 <div class="card" id="scheduleCard">
   <h2>Work schedules — set shifts (Krystal only)</h2>
-  <p class="small">Tap a day on the calendar to set a shift for that day: pick the employee, the client, type in the start and end times, and the kind of clean. One shift at a time — no preset times. You can also tap "Save as draft" on a half-filled shift: the draft stays on this phone only and is never sent to employees, so you are never forced to publish it or type it again. For a Drop-in or a Move-in/out, a Client name box appears so you can type who it is — the name shows on the calendar. "Publish all" below publishes every drafted day at once, so you do not have to save one day at a time. Leave a memo on a day for the employees — holidays, stats, or just a cheerful note — and it shows at the top of their day.</p>
+  <p class="small">Tap a day on the calendar to set a shift for that day: pick the employee, the client, type in the start and end times, and the kind of clean. To change a shift that is already set, tap Edit on it, change what needs changing, and tap Save this edit. One shift at a time — no preset times. You can also tap "Save as draft" on a half-filled shift: the draft stays on this phone only and is never sent to employees, so you are never forced to publish it or type it again. For a Drop-in or a Move-in/out, a Client name box appears so you can type who it is — the name shows on the calendar. "Publish all" below publishes every drafted day at once, so you do not have to save one day at a time. Leave a memo on a day for the employees — holidays, stats, or just a cheerful note — and it shows at the top of their day.</p>
   <div id="schedLegend" class="small" style="margin:.4em 0"></div>
   <div class="cal-nav">
     <button id="schedCalPrev" class="secondary" type="button" onclick="schedCalMove(-1)">‹</button>
@@ -2330,6 +2330,7 @@ function memoConfirmCheck() {
 function showSchedCalDay(y, m, d) {
   var dateStr = schedDateStr(y, m, d);
   schedDetailDate = dateStr;
+  schedEditIdx = -1; // opening or re-rendering a day cancels any edit in progress
   var det = $("schedCalDetail");
   // A saved draft for this day, if there is one — its times seed the time
   // pickers so a saved odd time still shows up as an option.
@@ -2345,6 +2346,7 @@ function showSchedCalDay(y, m, d) {
       return "<div class='card'><strong style=\"color:" + empColor(s.Employee) + "\">" + esc(s.Employee) + "</strong> — " + esc(s.Client) + "<br>" +
         esc(schedFmtTime(s.Start)) + " – " + esc(schedFmtTime(s.End)) + " · " + esc(s.Type || "") +
         "<br><button class='smallbtn secondary' type='button' onclick='schedRemoveShift(" + idx + ")'>Remove</button>" +
+        "<button class='smallbtn secondary' type='button' onclick='schedEditShift(" + idx + ")'>Edit</button>" +
         "<button class='smallbtn secondary' type='button' onclick='schedRepeatShift(" + idx + ")'>Repeat</button></div>";
     }).join("<div class=\"cal-sep\"></div>");
   } else {
@@ -2374,7 +2376,7 @@ function showSchedCalDay(y, m, d) {
     "<label>Who sees it</label><select id='schedMemoAud'>" + memoAudienceOptions() + "</select>" +
     "<button type='button' onclick='memoAddForDay()'>Add memo</button>" +
     "<p class='small'>Memos are cheerful notices for the day — they show at the top of the day in the employee app. A memo stays on this phone only until you tap Save schedule or Publish all.</p>";
-  html += "<h3 style='font-size:1rem'>Add a shift</h3>" +
+  html += "<h3 id='schedAddShiftTitle' style='font-size:1rem'>Add a shift</h3>" +
     "<label>Employee</label><select id='schedDayEmp'>" + schedEmpOptions() + "</select>" +
     "<label>Client</label><select id='schedDayClient' onchange='schedToggleClientName()'>" + schedClientOptions() + "</select>" +
     "<div id='schedDayClientNameWrap' style='display:none'><label>Client name</label><input id='schedDayClientName' type='text' placeholder='Type the client name'></div>" +
@@ -2383,7 +2385,8 @@ function showSchedCalDay(y, m, d) {
     "<label>Kind of clean</label><select id='schedDayType' onchange='schedToggleClientName()'>" +
     "<option value='Training'>Training</option><option value='Regular' selected>Regular</option>" +
     "<option value='Deep clean'>Deep clean</option><option value='Move-in/out'>Move-in/out</option></select>" +
-    "<button type='button' onclick='schedAddShiftForDay()'>Add this shift</button>" +
+    "<button id='schedAddShiftBtn' type='button' onclick='schedAddShiftForDay()'>Add this shift</button>" +
+    "<button id='schedCancelEditBtn' class='secondary' type='button' style='display:none' onclick='schedCancelEdit()'>Cancel edit</button>" +
     "<button class='secondary' type='button' onclick='schedSaveDraft()'>Save as draft</button>" +
     "<button class='secondary' type='button' onclick='closeSchedDetail()'>Close</button>";
   det.innerHTML = html; det.style.display = "block";
@@ -2406,6 +2409,52 @@ function closeSchedDetail() {
   if (det) { det.style.display = "none"; det.innerHTML = ""; }
   schedDetailDate = "";
 }
+// EDIT SHIFT (Krystal, 2026-12-08): change a shift that is already set.
+// Tap Edit on a shift and its details load into the Add a shift form —
+// change the employee, client, times or kind of clean, then tap Save this
+// edit and it saves over that same shift. The day stays the same; to move
+// a shift to another day, remove it here and add it on the other day.
+// A client name baked into the Client label ("Drop-in — Name" or
+// "Client (Name)") is split back out into the Client name box.
+function schedClientValues() {
+  var vals = SCHED_CLIENTS.map(function (c) { return c[1] ? c[0] + " \u2014 " + c[1] : c[0]; });
+  var extra = schedClientNames().filter(function (n) {
+    return !SCHED_CLIENTS.some(function (c) { return c[0].indexOf(n) === 0; }) && vals.indexOf(n) < 0;
+  });
+  return vals.concat(extra);
+}
+function schedEditShift(i) {
+  var s = schedDraft[i];
+  if (!s) return;
+  schedEditIdx = i;
+  var client = String(s.Client || ""), name = "";
+  var vals = schedClientValues();
+  var dm = client.match(/^Drop-in\s+\u2014\s+(.+)$/);
+  if (dm && vals.indexOf("Drop-in") >= 0) { client = "Drop-in"; name = dm[1]; }
+  else {
+    var pm = client.match(/^(.+?)\s+\(([^()]*)\)$/);
+    if (pm && vals.indexOf(pm[1]) >= 0) { client = pm[1]; name = pm[2]; }
+  }
+  if ($("schedDayEmp")) $("schedDayEmp").value = s.Employee;
+  if ($("schedDayClient")) $("schedDayClient").value = client;
+  // Rebuild the time pickers around this shift's own times, so an odd
+  // time (not on a 30-minute step) still shows up selected.
+  if ($("schedDayStart")) $("schedDayStart").innerHTML = schedTimeOptions(schedCanonTime(s.Start));
+  if ($("schedDayEnd")) $("schedDayEnd").innerHTML = schedTimeOptions(schedCanonTime(s.End));
+  if ($("schedDayType")) $("schedDayType").value = s.Type || "Regular";
+  if ($("schedDayClientName")) $("schedDayClientName").value = name;
+  schedToggleClientName();
+  var t = $("schedAddShiftTitle"); if (t) t.textContent = "Edit this shift";
+  var b = $("schedAddShiftBtn"); if (b) b.textContent = "Save this edit";
+  var c = $("schedCancelEditBtn"); if (c) c.style.display = "";
+  var st = $("schedStatus");
+  if (st) st.innerHTML = "Editing " + esc(s.Employee) + " \u2014 " + esc(s.Client) + ". Change what needs changing, then tap Save this edit.";
+  if (t && t.scrollIntoView) t.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+function schedCancelEdit() {
+  schedEditIdx = -1;
+  if (schedDetailDate) { var p = schedDetailDate.split("-"); showSchedCalDay(Number(p[0]), Number(p[1]) - 1, Number(p[2])); }
+}
 function schedAddShiftForDay() {
   if (!schedDetailDate) return;
   var name = $("schedDayEmp").value;
@@ -2419,7 +2468,18 @@ function schedAddShiftForDay() {
   // Typed client name only counts when the box is shown (Drop-in or
   // Move-in/out) — a stale name never leaks into a regular shift.
   var typedName = schedClientNameShown() && $("schedDayClientName") ? $("schedDayClientName").value : "";
-  schedDraft.push({ Employee: name, Date: schedDetailDate, Client: schedClientLabel(client, typedName), Start: start, End: end, Type: type });
+  var label = schedClientLabel(client, typedName);
+  if (schedEditIdx >= 0 && schedDraft[schedEditIdx]) {
+    var s = schedDraft[schedEditIdx];
+    s.Employee = name; s.Client = label; s.Start = start; s.End = end; s.Type = type;
+    schedEditIdx = -1;
+    renderSchedCal();
+    var parts = schedDetailDate.split("-");
+    showSchedCalDay(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+    $("schedStatus").innerHTML = "Shift updated — tap Save schedule to keep it.";
+    return;
+  }
+  schedDraft.push({ Employee: name, Date: schedDetailDate, Client: label, Start: start, End: end, Type: type });
   renderSchedCal();
   var parts = schedDetailDate.split("-");
   showSchedCalDay(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
@@ -2428,6 +2488,8 @@ function schedAddShiftForDay() {
 function schedRemoveShift(i) {
   if (i < 0 || i >= schedDraft.length) return;
   schedDraft.splice(i, 1);
+  if (schedEditIdx === i) schedEditIdx = -1;
+  else if (schedEditIdx > i) schedEditIdx--;
   renderSchedCal();
   if (schedDetailDate) {
     var parts = schedDetailDate.split("-");
@@ -2436,6 +2498,7 @@ function schedRemoveShift(i) {
   $("schedStatus").innerHTML = "Shift removed — tap Save schedule to keep it.";
 }
 var schedRepeatIdx = -1; // which listed shift the Repeat panel is for (-1 = closed)
+var schedEditIdx = -1; // which listed shift is being edited (-1 = adding a new shift)
 // REPEAT (Krystal, 2026-11-29): repeat a regular client's shift weekly,
 // every 2 weeks or monthly, as DRAFTS — local only, never published here.
 // Krystal checks them and publishes with Publish all. A date that already
