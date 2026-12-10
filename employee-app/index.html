@@ -1145,12 +1145,43 @@ function fmt(t){ return new Date(t).toLocaleTimeString([], {hour:"2-digit", minu
 function hours(a,b){ return ((b-a)/3600000); }
 function save(){ localStorage.setItem(KEY, JSON.stringify(entries)); render(); populateJobSelects(); renderMileage(); renderHouses(); }
 
+// PAY BY SCHEDULED SHIFT KIND (Krystal, 2026-12-10): what a shift pays is
+// decided by the kind Krystal chose when she assigned it in the manager app
+// — Training $20/hr, Regular the run rate, Move-in/out $26/hr + $1 supplies.
+// Never by the employee's pay rate: a $20 rate used to mark every clock-in
+// as training, even on regular shifts. The schedule here holds only this
+// employee's own shifts, so match by date + client/job — the schedule client
+// label is "Name — Address", so compare the name part.
+function scheduledShiftKind(date, job) {
+  var rows = (schedule || []).filter(function (r) { return r.Date === date; });
+  if (!rows.length) return "";
+  var j = String(job || "").toLowerCase().trim();
+  var hit = rows.filter(function (r) {
+    var c = String(r.Client || "").toLowerCase();
+    return c.split(" \u2014 ")[0].trim() === j || c.trim() === j;
+  });
+  if (hit.length) return hit[0].Type || "";
+  if (rows.length === 1) return rows[0].Type || "";
+  return "";
+}
+function isTrainingKind(t) {
+  return String(t || "").toLowerCase().replace(/[\s\-]/g, "") === "training";
+}
+function hasTrainingShiftToday() {
+  var d = $("workdate") ? $("workdate").value : "";
+  if (!d) return false;
+  return (schedule || []).some(function (r) { return r.Date === d && isTrainingKind(r.Type); });
+}
+
 $("inBtn").onclick = () => {
   const name = $("emp").value.trim(), job = currentJobName();
   if (!name || !job) { alert("Enter your name and pick the job / client first."); return; }
-  // Training is set by Krystal in the manager app (rate $20/hr) — the
-  // employee does not tick it here.
-  var isTraining = Number(session.rate) === 20;
+  // Training is decided by the kind Krystal chose for this shift in the
+  // schedule — not by the employee's pay rate, and the employee does not
+  // tick it here. No schedule row found for this shift: fall back to the
+  // old rate rule ($20 = training) rather than guessing.
+  var shiftKind = scheduledShiftKind($("workdate").value, job);
+  var isTraining = shiftKind ? isTrainingKind(shiftKind) : Number(session.rate) === 20;
   current = { name, job, date: $("workdate").value, in: Date.now(), out: null, refilled:false, low:[], stocked:false, cloth:false, vacuum:false, training: isTraining, issue: "" };
   $("status").innerHTML = "Clocked in at <b>" + fmt(current.in) + "</b> for " + job + ".";
   $("inBtn").disabled = true; $("outBtn").disabled = false;
@@ -2742,7 +2773,9 @@ function applySession() {
   emp.value = name;
   emp.disabled = !!(session && session.role !== "review");
   var tn = $("trainingNote");
-  if (tn) tn.style.display = (session && Number(session.rate) === 20) ? "block" : "none";
+  // Show the training note when today's schedule has a Training shift for
+  // this employee — pay follows the scheduled kind, not the pay rate.
+  if (tn) tn.style.display = hasTrainingShiftToday() ? "block" : "none";
   // PRIVACY (Krystal, 2026-11-10): drop any cached shifts that are not
   // this employee's — saved before the own-shifts-only filter — so a stale
   // cache can never show someone else's shifts. Filter the change baseline
