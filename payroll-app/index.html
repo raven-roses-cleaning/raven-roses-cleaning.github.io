@@ -201,7 +201,7 @@
 </div>
 <p id="sickHint" class="small"></p>
 <div class="row">
-  <div><label for="refillHours">Supply-refill hours ($1/hr — everyone, every hour)</label><input id="refillHours" type="number" step="0.01" min="0" placeholder="Every hour worked, filled in from the time card"></div>
+  <div><label for="refillHours">Supply-refill hours ($1/hr — every hour except training)</label><input id="refillHours" type="number" step="0.01" min="0" placeholder="Every non-training hour worked, filled in from the time card"></div>
   <div><label for="vacPct">Vacation pay % — paid on every cheque (default 4%)</label><input id="vacPct" type="number" step="0.1" min="0" value="4"><p class="small" id="vacPayAmt" style="margin:.2em 0">Vacation pay: $0.00</p></div>
 </div>
 <div class="row">
@@ -1085,10 +1085,11 @@ $("pullRunBtn").onclick = function () {
     $("trainingNote").textContent = "TRAINING in this period: " + trainingHours.toFixed(2) + " hrs at $20/hr — pulled in below at $20, in the same pay run as the regular hours.";
   } else { $("trainingNote").textContent = ""; }
   // SUPPLY-REFILL PAY (Krystal, 2026-12-10): everyone gets an extra $1/hr for
-  // cleaning and refilling supplies — on every hour worked, not only on hours
-  // where the refill box was ticked. So refill hours = all clocked hours in
-  // the period (training + regular, including move-in/out).
-  var refilledHours = inPeriod.reduce(function (s, e) { return s + (e.hours || 0); }, 0);
+  // cleaning and refilling supplies — on every hour worked EXCEPT training
+  // (Krystal, 2026-12-10: training is flat $20, they don't clean anything
+  // during training). So refill hours = all non-training clocked hours in
+  // the period (regular + move-in/out).
+  var refilledHours = regular.reduce(function (s, e) { return s + (e.hours || 0); }, 0);
   $("refillHours").value = refilledHours.toFixed(2);
   var km = mileage.filter(function (m) { return samePerson(m.name, emp) && m.date >= start && m.date <= end && m.type === "between"; })
     .reduce(function (s, m) { return s + (m.km || 0); }, 0);
