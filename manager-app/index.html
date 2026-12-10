@@ -177,8 +177,7 @@
   <label for="empNewRate">Hourly rate ($)</label>
   <select id="empNewRate">
     <option value="20">Training — $20/hr</option>
-    <option value="23" selected>Starting — $23/hr</option>
-    <option value="24">After 3-month probation — $24/hr</option>
+    <option value="24" selected>Standard — $24/hr</option>
     <option value="24.5">$24.50/hr</option>
     <option value="25">$25/hr</option>
     <option value="25.5">$25.50/hr</option>
@@ -271,8 +270,7 @@
   <label for="rateVal">Hourly rate ($)</label>
   <select id="rateVal">
     <option value="20">Training — $20/hr</option>
-    <option value="23" selected>Starting — $23/hr</option>
-    <option value="24">After 3-month probation — $24/hr</option>
+    <option value="24" selected>Standard — $24/hr</option>
     <option value="24.5">$24.50/hr</option>
     <option value="25">$25/hr</option>
     <option value="25.5">$25.50/hr</option>
@@ -622,13 +620,38 @@ function reload(){ topBanner = JSON.parse(localStorage.getItem(BANNERKEY) || "nu
 function mgrRate(e){
   if (e.rate != null) return e.rate;
   if (e.name && employeeRates[e.name]) return employeeRates[e.name];
-  return 23;
+  return 24;
+}
+// FLAT RATES (Krystal, 2026-12-10): Training $20, Regular $24, Move-in/out
+// $27 — pay follows the scheduled shift kind, never a $1 refill line.
+// Same lookup as payroll: match the scheduled shift by employee + date, and
+// by client/job on a mixed day. No schedule row: fall back to the time card's
+// recorded training flag, then the regular rate — never guess.
+function mgrEntryPayRate(e){
+  var rows = (schedule || []).filter(function (s) {
+    return String(s.Employee || "").toLowerCase().trim() === String(e.name || "").toLowerCase().trim()
+      && schedNormDate(s.Date) === String(e.date || "").slice(0, 10);
+  });
+  var kind = "";
+  if (rows.length) {
+    var job = String(e.job || "").toLowerCase().trim();
+    var hit = rows;
+    if (rows.length > 1) {
+      var m = rows.filter(function (s) { var c = String(s.Client || "").toLowerCase(); return c.split("\u2014")[0].trim() === job || c.trim() === job; });
+      if (m.length) hit = m;
+    }
+    kind = String(hit[0].Type || "").toLowerCase().replace(/[\s\-]/g, "");
+  }
+  if (kind === "training") return 20;
+  if (kind === "movein/out" || kind === "movein" || kind === "moveout") return 27;
+  if (kind) return mgrRate(e);
+  if (e.training) return 20;
+  return mgrRate(e);
 }
 function mgrEntryPay(e){
-  // Vacation pay is paid on every cheque at 4% (Krystal, 2026-11-03), so pay is always recomputed here:
-  // hours pay + $1/hr refill, plus 4% vacation pay on those two, not the old stored pay without vacation.
-  const rate = mgrRate(e);
-  const base = (e.hours||0) * rate + (e.refilled ? (e.hours||0) * 1 : 0);
+  // Vacation pay is paid on every cheque at 4% (Krystal, 2026-11-03).
+  var rate = mgrEntryPayRate(e);
+  var base = (e.hours || 0) * rate;
   return Math.round((base * 1.04) * 100) / 100;
 }
 
@@ -1874,7 +1897,7 @@ function renderWeek() {
       return "<tr><td>" + e.date + "</td><td>" + esc(e.name) + "</td><td>" + esc(e.job) + (e.adjustmentApproved ? " (adjusted)" : "") + "</td><td>" + (e.hours || 0).toFixed(2) + "</td><td>$" + mgrEntryPay(e).toFixed(2) + "</td></tr>";
     }).join("") + "</table>";
   el.innerHTML = html;
-  $("weekTotals").innerHTML = "Week " + monday + " – " + endStr + ": <b>" + totalHours.toFixed(2) + " hours</b>, estimated pay <b>$" + totalPay.toFixed(2) + "</b> (hours + $1/hr refill + 4% vacation pay), mileage <b>" + totalKm.toFixed(1) + " km</b> payable" +
+  $("weekTotals").innerHTML = "Week " + monday + " – " + endStr + ": <b>" + totalHours.toFixed(2) + " hours</b>, estimated pay <b>$" + totalPay.toFixed(2) + "</b> (flat rate by shift kind + 4% vacation pay), mileage <b>" + totalKm.toFixed(1) + " km</b> payable" +
     ((!isNaN(craRate) && craRate > 0) ? " · mileage pay (est.) $" + (totalKm * craRate).toFixed(2) : " · mileage pay not shown — CRA rate not set.") + ".";
 }
 $("weekBtn").onclick = renderWeek;
@@ -1944,8 +1967,8 @@ function renderEmployees() {
     else pick.value = "";
     empPickName = pick.value;
   }
-  var rateOptions = [20, 23, 24, 24.5, 25, 25.5, 26].map(function (r) {
-    return "<option value='" + r + "'>" + (r === 20 ? "Training — $20/hr" : r === 23 ? "Starting — $23/hr" : r === 24 ? "After probation — $24/hr" : r === 26 ? "Cap — $26/hr" : "$" + r + "/hr") + "</option>";
+  var rateOptions = [20, 24, 24.5, 25, 25.5, 26].map(function (r) {
+    return "<option value='" + r + "'>" + (r === 20 ? "Training — $20/hr" : r === 24 ? "Standard — $24/hr" : r === 26 ? "Cap — $26/hr" : "$" + r + "/hr") + "</option>";
   }).join("");
   // Nothing is shown until Krystal picks one employee or "All employees".
   var toShow = [];
@@ -2771,7 +2794,7 @@ function render(){
   const d = filtered();
   const total = d.reduce((s,e)=>s + (e.hours||0), 0);
   const payTotal = d.reduce((s,e)=>s + mgrEntryPay(e), 0);
-  $("dayTotal").innerHTML = "<b>" + $("viewDate").value + "</b> — " + d.length + " entr" + (d.length===1?"y":"ies") + ", total <b>" + total.toFixed(2) + " hours</b>, estimated pay <b>$" + payTotal.toFixed(2) + "</b> (hours + $1/hr refill + 4% vacation pay on every cheque, pending adjustments not counted, mileage pay added below if CRA rate is set).";
+  $("dayTotal").innerHTML = "<b>" + $("viewDate").value + "</b> — " + d.length + " entr" + (d.length===1?"y":"ies") + ", total <b>" + total.toFixed(2) + " hours</b>, estimated pay <b>$" + payTotal.toFixed(2) + "</b> (flat rate by shift kind + 4% vacation pay on every cheque, pending adjustments not counted, mileage pay added below if CRA rate is set).";
   $("entries").innerHTML = d.length ? "<table><tr><th>Employee</th><th>Job</th><th>In–Out</th><th>Hours</th><th>Pay (est.)</th><th>Supplies</th><th>Cloths</th></tr>" +
     d.map(e => "<tr><td>" + e.name + "</td><td>" + e.job + (e.adjustmentApproved ? " <span class='small'>(adjusted, approved)</span>" : "") + (e.checklistDone ? "<br><details><summary class='small'>Checklist: " + e.checklistDone + "</summary><span class='small'>" + checklistLabels(e.checklistItems) + "</span></details>" : "<br><span class='small'>Checklist: not ticked off</span>") + (e.issue ? "<br><span class='small'>Issue: " + e.issue + "</span>" : "") + "</td><td>" + fmt(e.in) + "–" + (e.out?fmt(e.out):"") + "</td><td>" + (e.hours||0).toFixed(2) + "</td><td>$" + mgrEntryPay(e).toFixed(2) + "</td><td>" + (e.refilled?"refilled":"—") + (e.low&&e.low.length?" · low: "+e.low.join(", "):"") + "</td><td>" + (e.cloth?"washed":"not needed") + "</td></tr>").join("") + "</table>"
     : "<p class='small'>No entries for this date / employee yet. If you are testing on one phone, clock in/out in the employee app first, then tap Refresh here.</p>";
