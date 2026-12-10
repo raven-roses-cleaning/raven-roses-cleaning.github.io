@@ -201,7 +201,7 @@
 </div>
 <p id="sickHint" class="small"></p>
 <div class="row">
-  <div><label for="refillHours">Hours where supplies were refilled ($1/hr)</label><input id="refillHours" type="number" step="0.01" min="0" placeholder="Same as hours if refilled every job"></div>
+  <div><label for="refillHours">Supply-refill hours ($1/hr — everyone, every hour)</label><input id="refillHours" type="number" step="0.01" min="0" placeholder="Every hour worked, filled in from the time card"></div>
   <div><label for="vacPct">Vacation pay % — paid on every cheque (default 4%)</label><input id="vacPct" type="number" step="0.1" min="0" value="4"><p class="small" id="vacPayAmt" style="margin:.2em 0">Vacation pay: $0.00</p></div>
 </div>
 <div class="row">
@@ -923,6 +923,28 @@ function entryIsMoveInOut(e) {
   if (hit.length) return isMoveInOutType(hit[0].Type);
   return false; // cannot tell — pay the regular rate, never overpay by guess
 }
+// TRAINING PAY (Krystal, 2026-12-10): pay is based on what was chosen for
+// the shift when Krystal assigned it — a shift scheduled as "Training" pays
+// $20/hr, any other scheduled kind pays the run rate. Same lookup as
+// move-in/out above: match the scheduled shift by employee + date, and by
+// client/job on a mixed day. No schedule row: fall back to the time card's
+// recorded flag, never guess.
+function isTrainingType(t) {
+  return String(t || "").toLowerCase().replace(/[\s\-]/g, "") === "training";
+}
+function entryIsTraining(e) {
+  var rows = (paySchedule || []).filter(function (s) { return samePerson(s.Employee, e.name) && s.Date === e.date; });
+  if (!rows.length) return !!e.training;
+  var kinds = rows.map(function (s) { return isTrainingType(s.Type); });
+  if (kinds.every(function (k) { return k; })) return true;
+  if (kinds.every(function (k) { return !k; })) return false;
+  // Mixed day (both kinds scheduled): match by client/job — the schedule
+  // client label is "Name — Address", so compare the name part only.
+  var job = String(e.job || "").toLowerCase().trim();
+  var hit = rows.filter(function (s) { var c = String(s.Client || "").toLowerCase(); return c.split("\u2014")[0].trim() === job || c.trim() === job; });
+  if (hit.length) return isTrainingType(hit[0].Type);
+  return !!e.training; // cannot tell — fall back to the recorded flag
+}
 function splitOvertime(dayHoursList) {
   // dayHoursList: [{date, hours}] for non-training entries in the period.
   // Returns {regular, ot15, ot20, note}.
@@ -1016,8 +1038,9 @@ function renderTimecard() {
     var regH = 0, trnH = 0;
     var body = rows.map(function (e) {
       var h = e.hours || 0;
-      if (e.training) trnH += h; else regH += h;
-      return "<tr><td>" + esc(fmtDay(e.date)) + "</td><td>" + esc(e.job || "") + "</td><td>" + esc(fmtClock(e.in)) + "</td><td>" + esc(fmtClock(e.out)) + "</td><td style='text-align:right'>" + h.toFixed(2) + "</td><td>" + (e.training ? "Training" : "Regular") + "</td></tr>";
+      var isTrn = entryIsTraining(e); // scheduled shift kind, not the clock-in flag
+      if (isTrn) trnH += h; else regH += h;
+      return "<tr><td>" + esc(fmtDay(e.date)) + "</td><td>" + esc(e.job || "") + "</td><td>" + esc(fmtClock(e.in)) + "</td><td>" + esc(fmtClock(e.out)) + "</td><td style='text-align:right'>" + h.toFixed(2) + "</td><td>" + (isTrn ? "Training" : "Regular") + "</td></tr>";
     }).join("");
     var tot = regH + trnH;
     var splitTxt = (regH ? regH.toFixed(2) + " regular" : "") + (regH && trnH ? " + " : "") + (trnH ? trnH.toFixed(2) + " training" : "");
@@ -1036,8 +1059,10 @@ $("pullRunBtn").onclick = function () {
   var inPeriod = entries.filter(function (e) {
     return samePerson(e.name, emp) && e.date >= start && e.date <= end && e.out && (e.hours || 0) > 0;
   });
-  var training = inPeriod.filter(function (e) { return e.training; });
-  var regular = inPeriod.filter(function (e) { return !e.training; });
+  // Training is decided by the scheduled shift kind (entryIsTraining), not
+  // by the flag recorded at clock-in — see entryIsTraining above.
+  var training = inPeriod.filter(function (e) { return entryIsTraining(e); });
+  var regular = inPeriod.filter(function (e) { return !entryIsTraining(e); });
   // Move-in/out split (Krystal, 2026-11-29): hours on shifts scheduled as
   // "Move-in/out" (or legacy "Move-in"/"Move-out") pay $26/hr. The OT split
   // runs per kind with the same rules; on a day with both kinds, each kind
@@ -1059,7 +1084,11 @@ $("pullRunBtn").onclick = function () {
   if (training.length) {
     $("trainingNote").textContent = "TRAINING in this period: " + trainingHours.toFixed(2) + " hrs at $20/hr — pulled in below at $20, in the same pay run as the regular hours.";
   } else { $("trainingNote").textContent = ""; }
-  var refilledHours = regular.filter(function (e) { return e.refilled; }).reduce(function (s, e) { return s + (e.hours || 0); }, 0);
+  // SUPPLY-REFILL PAY (Krystal, 2026-12-10): everyone gets an extra $1/hr for
+  // cleaning and refilling supplies — on every hour worked, not only on hours
+  // where the refill box was ticked. So refill hours = all clocked hours in
+  // the period (training + regular, including move-in/out).
+  var refilledHours = inPeriod.reduce(function (s, e) { return s + (e.hours || 0); }, 0);
   $("refillHours").value = refilledHours.toFixed(2);
   var km = mileage.filter(function (m) { return samePerson(m.name, emp) && m.date >= start && m.date <= end && m.type === "between"; })
     .reduce(function (s, m) { return s + (m.km || 0); }, 0);
@@ -1072,7 +1101,7 @@ $("pullRunBtn").onclick = function () {
     ? sickDays.length + " approved paid sick day(s) in this period (" + sickDays.map(function (r) { return r.date; }).join(", ") + "). Enter the paid sick hours above at the regular rate — a sick day is paid at the employee's usual shift hours, so check how many hours that day would have been."
     : "No approved paid sick days in this period.";
   var moTotal = moSplit.regular + moSplit.ot15 + moSplit.ot20;
-  var schedNote = (!paySchedule.length && regular.length) ? " No schedule was pulled from the backend, so move-in/out hours could not be priced — all hours are at the regular rate. Pull from the backend first, then pull the run again." : "";
+  var schedNote = (!paySchedule.length && regular.length) ? " No schedule was pulled from the backend, so move-in/out hours could not be priced — all hours are at the regular rate — and training was taken from the time card as recorded. Pull from the backend first, then pull the run again." : "";
   $("pullStatus").textContent = "Pulled for " + emp + ": " + inPeriod.length + " clocked entries (" + split.regular.toFixed(2) + " regular hrs, " + split.ot15.toFixed(2) + " hrs at 1.5×, " + split.ot20.toFixed(2) + " hrs at 2×" + (moTotal > 0 ? "; move-in/out " + moTotal.toFixed(2) + " hrs (" + moSplit.regular.toFixed(2) + " reg, " + moSplit.ot15.toFixed(2) + " at 1.5×, " + moSplit.ot20.toFixed(2) + " at 2×)" : "") + "), " + km.toFixed(1) + " payable km. Check the fields, then Calculate." + schedNote;
   renderTimecard();
   updateVacPayAmt();
