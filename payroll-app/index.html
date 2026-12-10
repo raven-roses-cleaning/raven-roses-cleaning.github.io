@@ -177,7 +177,7 @@
 </div>
 <div class="row">
   <div><label for="hours">Regular hours worked this period (not counting overtime or sick hours below)</label><input id="hours" type="number" step="0.01" min="0" placeholder="e.g. 24"></div>
-  <div><label for="rate">Hourly rate ($) — for regular hours</label><select id="rate"><option value="20">Training — $20</option><option value="23" selected>Starting — $23</option><option value="24">After probation — $24</option><option value="24.5">$24.50</option><option value="25">$25</option><option value="25.5">$25.50</option><option value="26">Cap — $26</option></select></div>
+  <div><label for="rate">Hourly rate ($) — for regular hours</label><select id="rate"><option value="20">Training — $20</option><option value="24" selected>Standard — $24</option><option value="24.5">$24.50</option><option value="25">$25</option><option value="25.5">$25.50</option><option value="26">Cap — $26</option></select></div>
 </div>
 <div class="row">
   <div><label for="trainHours">Training hours this period (at $20/hr)</label><input id="trainHours" type="number" step="0.01" min="0" value="0"></div>
@@ -188,12 +188,12 @@
   <div><label for="ot20">Overtime hours at 2× (BC: over 12 hrs/day)</label><input id="ot20" type="number" step="0.01" min="0" value="0"></div>
 </div>
 <div class="row">
-  <div><label for="moHours">Move-in/out hours at $26/hr (regular, not counting overtime below)</label><input id="moHours" type="number" step="0.01" min="0" value="0"></div>
-  <div><label>&nbsp;</label><p class="small" style="margin:.2em 0">Move-in/out is one kind: hours on a shift scheduled as "Move-in/out" pay $26/hr wage + the $1/hr supplies refill below = $27/hr total. The split is filled in when you pull the run from the time card.</p></div>
+  <div><label for="moHours">Move-in/out hours at $27/hr (regular, not counting overtime below)</label><input id="moHours" type="number" step="0.01" min="0" value="0"></div>
+  <div><label>&nbsp;</label><p class="small" style="margin:.2em 0">Move-in/out is one kind: hours on a shift scheduled as "Move-in/out" pay $27/hr flat. The split is filled in when you pull the run from the time card.</p></div>
 </div>
 <div class="row">
-  <div><label for="moOt15">Move-in/out overtime hours at 1.5× ($26 × 1.5)</label><input id="moOt15" type="number" step="0.01" min="0" value="0"></div>
-  <div><label for="moOt20">Move-in/out overtime hours at 2× ($26 × 2)</label><input id="moOt20" type="number" step="0.01" min="0" value="0"></div>
+  <div><label for="moOt15">Move-in/out overtime hours at 1.5× ($27 × 1.5)</label><input id="moOt15" type="number" step="0.01" min="0" value="0"></div>
+  <div><label for="moOt20">Move-in/out overtime hours at 2× ($27 × 2)</label><input id="moOt20" type="number" step="0.01" min="0" value="0"></div>
 </div>
 <div class="row">
   <div><label for="statPay">Stat holiday pay for this period ($, if eligible — enter amount, 0 if none)</label><input id="statPay" type="number" step="0.01" min="0" value="0"></div>
@@ -201,7 +201,6 @@
 </div>
 <p id="sickHint" class="small"></p>
 <div class="row">
-  <div><label for="refillHours">Supply-refill hours ($1/hr — every hour except training)</label><input id="refillHours" type="number" step="0.01" min="0" placeholder="Every non-training hour worked, filled in from the time card"></div>
   <div><label for="vacPct">Vacation pay % — paid on every cheque (default 4%)</label><input id="vacPct" type="number" step="0.1" min="0" value="4"><p class="small" id="vacPayAmt" style="margin:.2em 0">Vacation pay: $0.00</p></div>
 </div>
 <div class="row">
@@ -900,12 +899,12 @@ function populateEmployees() {
   var rate = rateFor(currentEmployee());
   if (rate) $("rate").value = String(rate);
 }
-// MOVE-IN/OUT PAY (Krystal, 2026-11-29): one "Move-in/out" kind, $26/hr wage +
-// $1/hr supplies = $27/hr total. Regular hours stay at the run rate. The kind
+// MOVE-IN/OUT PAY (Krystal, 2026-12-10): one "Move-in/out" kind, $27/hr flat.
+// Regular hours pay $24/hr. The kind
 // comes from the saved schedule (backend): each clocked entry is matched to
 // its scheduled shift by employee + date. Legacy "Move-in" / "Move-out"
 // count as move-in/out too.
-var MO_RATE = 26;
+var MO_RATE = 27;
 function isMoveInOutType(t) {
   var x = String(t || "").toLowerCase().replace(/[\s\-]/g, "");
   return x === "movein/out" || x === "movein" || x === "moveout";
@@ -1064,7 +1063,7 @@ $("pullRunBtn").onclick = function () {
   var training = inPeriod.filter(function (e) { return entryIsTraining(e); });
   var regular = inPeriod.filter(function (e) { return !entryIsTraining(e); });
   // Move-in/out split (Krystal, 2026-11-29): hours on shifts scheduled as
-  // "Move-in/out" (or legacy "Move-in"/"Move-out") pay $26/hr. The OT split
+  // "Move-in/out" (or legacy "Move-in"/"Move-out") pay $27/hr. The OT split
   // runs per kind with the same rules; on a day with both kinds, each kind
   // is split on its own hours (a move-in/out day is normally a whole day).
   function dayList(list) { var dh = {}; list.forEach(function (e) { dh[e.date] = (dh[e.date] || 0) + e.hours; }); return Object.keys(dh).sort().map(function (d) { return { date: d, hours: dh[d] }; }); }
@@ -1084,13 +1083,6 @@ $("pullRunBtn").onclick = function () {
   if (training.length) {
     $("trainingNote").textContent = "TRAINING in this period: " + trainingHours.toFixed(2) + " hrs at $20/hr — pulled in below at $20, in the same pay run as the regular hours.";
   } else { $("trainingNote").textContent = ""; }
-  // SUPPLY-REFILL PAY (Krystal, 2026-12-10): everyone gets an extra $1/hr for
-  // cleaning and refilling supplies — on every hour worked EXCEPT training
-  // (Krystal, 2026-12-10: training is flat $20, they don't clean anything
-  // during training). So refill hours = all non-training clocked hours in
-  // the period (regular + move-in/out).
-  var refilledHours = regular.reduce(function (s, e) { return s + (e.hours || 0); }, 0);
-  $("refillHours").value = refilledHours.toFixed(2);
   var km = mileage.filter(function (m) { return samePerson(m.name, emp) && m.date >= start && m.date <= end && m.type === "between"; })
     .reduce(function (s, m) { return s + (m.km || 0); }, 0);
   $("mileKm").value = km.toFixed(1);
@@ -1169,18 +1161,16 @@ function updateVacPayAmt() {
   var ot20 = parseFloat($("ot20").value) || 0;
   var statPayIn = parseFloat($("statPay").value) || 0;
   var sickHours = parseFloat($("sickHours").value) || 0;
-  var refillH = parseFloat($("refillHours").value);
-  var refillHours = isNaN(refillH) ? hours : refillH;
   var vacPct = parseFloat($("vacPct").value) || 0;
   var moHours = parseFloat($("moHours").value) || 0;
   var moOt15 = parseFloat($("moOt15").value) || 0;
   var moOt20 = parseFloat($("moOt20").value) || 0;
-  var hoursPay = hours * rate + moHours * 26 + moOt15 * 26 * 1.5 + moOt20 * 26 * 2 + trainHours * 20 + ot15 * rate * 1.5 + ot20 * rate * 2 + sickHours * rate + statPayIn;
-  var vacPay = (hoursPay + refillHours * 1) * vacPct / 100;
+  var hoursPay = hours * rate + moHours * MO_RATE + moOt15 * MO_RATE * 1.5 + moOt20 * MO_RATE * 2 + trainHours * 20 + ot15 * rate * 1.5 + ot20 * rate * 2 + sickHours * rate + statPayIn;
+  var vacPay = hoursPay * vacPct / 100;
   el.textContent = "Vacation pay: " + money(vacPay);
 }
 // Keep the display live as the pay fields are edited.
-["hours","rate","trainHours","ot15","ot20","moHours","moOt15","moOt20","statPay","sickHours","refillHours","vacPct"].forEach(function (id) {
+["hours","rate","trainHours","ot15","ot20","moHours","moOt15","moOt20","statPay","sickHours","vacPct"].forEach(function (id) {
   var el = $(id); if (!el) return;
   el.addEventListener("input", updateVacPayAmt);
   el.addEventListener("change", updateVacPayAmt);
@@ -1194,8 +1184,6 @@ function calculate(){
   const periods = parseFloat($("freq").value);
   const hours = parseFloat($("hours").value) || 0;
   const rate = parseFloat($("rate").value) || 0;
-  const refillH = parseFloat($("refillHours").value);
-  const refillHours = isNaN(refillH) ? hours : refillH;
   const vacPct = parseFloat($("vacPct").value) || 0;
   const ot15 = parseFloat($("ot15").value) || 0;
   const ot20 = parseFloat($("ot20").value) || 0;
@@ -1207,10 +1195,9 @@ function calculate(){
   const moOt20 = parseFloat($("moOt20").value) || 0;
   const moPay = r2(moHours * MO_RATE + moOt15 * MO_RATE * 1.5 + moOt20 * MO_RATE * 2);
   const hoursPay = hours * rate + moPay + trainHours * 20 + ot15 * rate * 1.5 + ot20 * rate * 2 + sickHours * rate + statPayIn;
-  const refillPay = refillHours * 1;
-  const vacPay = (hoursPay + refillPay) * vacPct / 100;
+  const vacPay = hoursPay * vacPct / 100;
   updateVacPayAmt();
-  const gross = r2(hoursPay + refillPay + vacPay);
+  const gross = r2(hoursPay + vacPay);
   const ytdGross = parseFloat($("ytdGross").value) || 0;
   const ytdCpp = parseFloat($("ytdCpp").value) || 0;
   const ytdCpp2 = parseFloat($("ytdCpp2").value) || 0;
@@ -1265,7 +1252,7 @@ function calculate(){
     emp: currentEmployee() || "(name not entered)",
     address: empAddress,
     ppStart: $("ppStart").value, ppEnd: $("ppEnd").value, payDate: $("payDate").value,
-    freq: periods, hours, trainHours, rate, ot15, ot20, moHours, moOt15, moOt20, moPay, statPay: statPayIn, sickHours, refillHours, vacPct, hoursPay: r2(hoursPay), refillPay: r2(refillPay), vacPay: r2(vacPay),
+    freq: periods, hours, trainHours, rate, ot15, ot20, moHours, moOt15, moOt20, moPay, statPay: statPayIn, sickHours, vacPct, hoursPay: r2(hoursPay), vacPay: r2(vacPay),
     gross, cpp, cpp2, ei, fed, bc, incomeTax, otherDed, mileKm, craRate: isNaN(craRate) ? null : craRate, milePay,
     net, empCpp, empEi, remitTotal,
     ytdGrossAfter: r2(ytdGross + gross), ytdCppAfter: r2(ytdCpp + cpp), ytdCpp2After: r2(ytdCpp2 + cpp2), ytdEiAfter: r2(ytdEi + ei), ytdTaxAfter: r2(ytdTax + incomeTax)
@@ -1334,15 +1321,14 @@ function paystubText(c) {
   lines.push("");
   lines.push("EARNINGS");
   if (c.hours) lines.push(row("  Regular (" + c.hours.toFixed(2) + " hrs x $" + c.rate.toFixed(2) + ")", r2(c.hours * c.rate)));
-  if (c.moHours) lines.push(row("  Move-in/out (" + c.moHours.toFixed(2) + " hrs x $26.00)", r2(c.moHours * 26)));
-  if (c.moOt15) lines.push(row("  Move-in/out overtime 1.5x (" + c.moOt15.toFixed(2) + " hrs)", r2(c.moOt15 * 26 * 1.5)));
-  if (c.moOt20) lines.push(row("  Move-in/out overtime 2x (" + c.moOt20.toFixed(2) + " hrs)", r2(c.moOt20 * 26 * 2)));
+  if (c.moHours) lines.push(row("  Move-in/out (" + c.moHours.toFixed(2) + " hrs x $27.00)", r2(c.moHours * 27)));
+  if (c.moOt15) lines.push(row("  Move-in/out overtime 1.5x (" + c.moOt15.toFixed(2) + " hrs)", r2(c.moOt15 * 27 * 1.5)));
+  if (c.moOt20) lines.push(row("  Move-in/out overtime 2x (" + c.moOt20.toFixed(2) + " hrs)", r2(c.moOt20 * 27 * 2)));
   if (c.trainHours) lines.push(row("  Training (" + c.trainHours.toFixed(2) + " hrs x $20.00)", r2(c.trainHours * 20)));
   if (c.ot15) lines.push(row("  Overtime 1.5x (" + c.ot15.toFixed(2) + " hrs)", r2(c.ot15 * c.rate * 1.5)));
   if (c.ot20) lines.push(row("  Overtime 2x (" + c.ot20.toFixed(2) + " hrs)", r2(c.ot20 * c.rate * 2)));
   if (c.sickHours) lines.push(row("  Paid sick (" + c.sickHours.toFixed(2) + " hrs)", r2(c.sickHours * c.rate)));
   if (c.statPay) lines.push(row("  Statutory holiday pay", c.statPay));
-  if (c.refillPay) lines.push(row("  Supply-refill pay (" + c.refillHours.toFixed(2) + " hrs x $1.00)", c.refillPay));
   if (c.vacPay) lines.push(row("  Vacation pay (" + c.vacPct + "%)", c.vacPay));
   lines.push(row("  GROSS PAY", c.gross));
   lines.push("");
@@ -1381,15 +1367,14 @@ function paystubHTML(c) {
     e += "<tr><td>" + label + "</td><td class=\"num\">" + hrs + "</td><td class=\"num\">" + rate + "</td><td class=\"num\">" + money(amt) + "</td><td class=\"num\">\u2014</td></tr>";
   }
   if (c.hours) erow("Regular", c.hours.toFixed(2) + " hrs", money(c.rate), regPay);
-  if (c.moHours) erow("Move-in/out", c.moHours.toFixed(2) + " hrs", "$26.00", r2(c.moHours * 26));
-  if (c.moOt15) erow("Move-in/out overtime (1.5\u00d7)", c.moOt15.toFixed(2) + " hrs", money(26 * 1.5), r2(c.moOt15 * 26 * 1.5));
-  if (c.moOt20) erow("Move-in/out overtime (2\u00d7)", c.moOt20.toFixed(2) + " hrs", money(26 * 2), r2(c.moOt20 * 26 * 2));
+  if (c.moHours) erow("Move-in/out", c.moHours.toFixed(2) + " hrs", "$27.00", r2(c.moHours * 27));
+  if (c.moOt15) erow("Move-in/out overtime (1.5\u00d7)", c.moOt15.toFixed(2) + " hrs", money(27 * 1.5), r2(c.moOt15 * 27 * 1.5));
+  if (c.moOt20) erow("Move-in/out overtime (2\u00d7)", c.moOt20.toFixed(2) + " hrs", money(27 * 2), r2(c.moOt20 * 27 * 2));
   if (c.trainHours) erow("Training", c.trainHours.toFixed(2) + " hrs", "$20.00", trainPay);
   if (c.ot15) erow("Overtime (1.5\u00d7)", c.ot15.toFixed(2) + " hrs", money(c.rate * 1.5), ot15Pay);
   if (c.ot20) erow("Overtime (2\u00d7)", c.ot20.toFixed(2) + " hrs", money(c.rate * 2), ot20Pay);
   if (c.sickHours) erow("Paid sick", c.sickHours.toFixed(2) + " hrs", money(c.rate), sickPay);
   if (c.statPay) erow("Statutory holiday pay", "\u2014", "\u2014", statPay);
-  if (c.refillPay) erow("Supply-refill pay", c.refillHours.toFixed(2) + " hrs", "$1.00", c.refillPay);
   if (c.vacPay) erow("Vacation pay (" + c.vacPct + "%)", "\u2014", "\u2014", c.vacPay);
   var d = "";
   function drow(label, amt, ytd) {
@@ -1702,7 +1687,6 @@ window.viewRun = function (i) {
   $("moOt20").value = n2(r.moOt20);
   $("statPay").value = n2(r.statPay);
   $("sickHours").value = n2(r.sickHours);
-  $("refillHours").value = n2(r.refillHours);
   $("vacPct").value = n2(r.vacPct);
   $("mileKm").value = n2(r.mileKm);
   if (r.craRate != null) $("craRate").value = String(r.craRate);
