@@ -1147,11 +1147,11 @@ function save(){ localStorage.setItem(KEY, JSON.stringify(entries)); render(); p
 
 // PAY BY SCHEDULED SHIFT KIND (Krystal, 2026-12-10): what a shift pays is
 // decided by the kind Krystal chose when she assigned it in the manager app
-// — Training $20/hr, Regular the run rate, Move-in/out $26/hr + $1 supplies.
-// Never by the employee's pay rate: a $20 rate used to mark every clock-in
-// as training, even on regular shifts. The schedule here holds only this
-// employee's own shifts, so match by date + client/job — the schedule client
-// label is "Name — Address", so compare the name part.
+// — Training $20/hr, Regular $24/hr, Move-in/out $27/hr — flat rates, no
+// separate refill. Never by the employee's pay rate: a $20 rate used to mark
+// every clock-in as training, even on regular shifts. The schedule here holds
+// only this employee's own shifts, so match by date + client/job — the schedule
+// client label is "Name — Address", so compare the name part.
 function scheduledShiftKind(date, job) {
   var rows = (schedule || []).filter(function (r) { return r.Date === date; });
   if (!rows.length) return "";
