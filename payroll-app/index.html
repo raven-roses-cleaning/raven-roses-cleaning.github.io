@@ -283,7 +283,7 @@
 
 <section class="pay-section" data-section="payout">
 <h2>Payday payout list — who gets paid</h2>
-<p class="small">Payday morning, one list: who gets paid, how much, and where the e-transfer goes. Pick the payday, send each person's net pay by e-transfer, then tap "Mark as paid" next to them. The tick-offs are saved on this phone only. Mileage is included in the net pay shown here (as on the paystub) — it is not a separate payment in this app.</p>
+<p class="small">Payday morning, one list: who gets paid, how much, and where the e-transfer goes. Pick the payday, send each person one e-transfer, then tap "Mark as paid" next to them. The tick-offs are saved on this phone only. Net pay here is wages only — mileage is tracked separately and shown with each person, and it goes in the same e-transfer as the net pay; the total to send is shown for each person.</p>
 <div class="row">
   <div><label for="payoutDate">Payday</label><select id="payoutDate"></select></div>
   <div><label>&nbsp;</label><p class="small" style="margin:.2em 0">Only paydays with saved runs are listed. Save each employee's run first.</p></div>
@@ -544,6 +544,20 @@ let lastCalc = null;
 const $ = id => document.getElementById(id);
 const r2 = x => Math.round(x * 100) / 100;
 const money = x => "$" + r2(x).toFixed(2);
+// Runs saved before Dec 10, 2026 folded mileage into net pay; since then
+// net pay is wages only and mileage is separate (Krystal: keep mileage pay
+// and tracking separate). Fix any old run once, so the payout list never
+// counts the mileage twice: an old run's net equals gross − deductions +
+// mileage, a new run's net equals gross − deductions.
+function fixOldMileageRuns() {
+  (runs || []).forEach(function (r) {
+    if ((r.milePay || 0) > 0) {
+      var oldNet = r2((r.gross || 0) - (r.cpp || 0) - (r.cpp2 || 0) - (r.ei || 0) - (r.incomeTax || 0) - (r.otherDed || 0) + (r.milePay || 0));
+      if (Math.abs((r.net || 0) - oldNet) < 0.01) r.net = r2(r.net - r.milePay);
+    }
+  });
+}
+fixOldMileageRuns();
 function esc(s){ return String(s == null ? "" : s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
 function localDateStr(){ const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0"); }
 // Default pay period: the 14 days ending 1 week before payday (Krystal, 2026-11-11).
@@ -1323,7 +1337,12 @@ function calculate(){
   const mileKm = parseFloat($("mileKm").value) || 0;
   const craRate = parseFloat($("craRate").value);
   const milePay = (!isNaN(craRate) && craRate > 0) ? r2(mileKm * craRate) : 0;
-  const net = r2(gross - cpp - cpp2 - ei - incomeTax - otherDed + milePay);
+  // Net pay is wages only (Krystal, 2026-12-10): mileage is a separate
+  // reimbursement, not wages — it is NOT in gross, CPP, EI or tax, and it
+  // is NOT folded into net pay. One e-transfer per person covers net pay
+  // + mileage; the total to send is sendTotal.
+  const net = r2(gross - cpp - cpp2 - ei - incomeTax - otherDed);
+  const sendTotal = r2(net + milePay);
   const empCpp = r2(cpp + cpp2);
   const empEi = r2(ei * 1.4);
   const remitTotal = r2(incomeTax + cpp + cpp2 + ei + empCpp + empEi);
@@ -1337,7 +1356,7 @@ function calculate(){
     ppStart: $("ppStart").value, ppEnd: $("ppEnd").value, payDate: $("payDate").value,
     freq: periods, hours, trainHours, rate, ot15, ot20, moHours, moOt15, moOt20, moPay, statPay: statPayIn, sickHours, vacPct, hoursPay: r2(hoursPay), vacPay: r2(vacPay),
     gross, cpp, cpp2, ei, fed, bc, incomeTax, otherDed, mileKm, craRate: isNaN(craRate) ? null : craRate, milePay,
-    net, empCpp, empEi, remitTotal,
+    net, sendTotal, empCpp, empEi, remitTotal,
     ytdGrossAfter: r2(ytdGross + gross), ytdCppAfter: r2(ytdCpp + cpp), ytdCpp2After: r2(ytdCpp2 + cpp2), ytdEiAfter: r2(ytdEi + ei), ytdTaxAfter: r2(ytdTax + incomeTax)
   };
   $("paystub").textContent = paystubText(lastCalc);
@@ -1353,7 +1372,7 @@ function calculate(){
     "Pay this total with your other runs for the same month, by the 15th of the following month (regular / new remitter — confirm your type with CRA).",
     "Mileage reimbursement (" + money(milePay) + ") is NOT part of the remittance — it is paid to the employee, not to CRA."
   ].join("\n");
-  $("calcStatus").innerHTML = '<span class="ok">Calculated: gross ' + money(gross) + ', deductions ' + money(cpp + cpp2 + ei + incomeTax + otherDed) + ', net ' + money(net) + ', total to remit ' + money(remitTotal) + '.</span>';
+  $("calcStatus").innerHTML = '<span class="ok">Calculated: gross ' + money(gross) + ', deductions ' + money(cpp + cpp2 + ei + incomeTax + otherDed) + ', net pay (wages) ' + money(net) + (milePay ? ', e-transfer total with mileage ' + money(sendTotal) : '') + ', total to remit ' + money(remitTotal) + '.</span>';
   renderEmailList();
   // Refresh the submitted-hours list so its Paid hours line (when the form
   // hours differ from the raw clocked total) shows in the paystub copy.
@@ -1431,7 +1450,7 @@ function paystubText(c) {
   lines.push(row("NET PAY", c.net));
   lines.push("");
   lines.push("Paid by: e-transfer, morning of payday");
-  if (c.milePay) lines.push("Mileage reimbursement: " + c.mileKm.toFixed(1) + " km x " + money(c.craRate) + " = " + money(c.milePay) + " — included in net pay above, NOT in gross / CPP / EI / tax.");
+  if (c.milePay) lines.push("Mileage reimbursement: " + c.mileKm.toFixed(1) + " km x " + money(c.craRate) + " = " + money(c.milePay) + " — NOT wages: not in gross / CPP / EI / tax, and not in net pay above. Send it with the net pay in one e-transfer: total to send " + money(c.sendTotal != null ? c.sendTotal : r2(c.net + c.milePay)) + ".");
   lines.push("");
   lines.push("Year-to-date after this run: Gross " + money(c.ytdGrossAfter) + " | CPP " + money(c.ytdCppAfter) + " | CPP2 " + money(c.ytdCpp2After) + " | EI " + money(c.ytdEiAfter) + " | Income tax " + money(c.ytdTaxAfter));
   return lines.join("\n");
@@ -1474,7 +1493,7 @@ function paystubHTML(c) {
   drow("Total income tax", c.incomeTax, money(c.ytdTaxAfter));
   if (c.otherDed) drow("Other deductions", c.otherDed, "\u2014");
   var mile = c.milePay
-    ? "Mileage reimbursement: " + c.mileKm.toFixed(1) + " km \u00d7 " + money(c.craRate) + " = " + money(c.milePay) + " \u2014 included in net pay above, not in gross pay, CPP, EI or tax."
+    ? "Mileage reimbursement: " + c.mileKm.toFixed(1) + " km \u00d7 " + money(c.craRate) + " = " + money(c.milePay) + " \u2014 NOT wages: not in gross pay, CPP, EI or tax, and not in net pay above. Send it with the net pay in one e-transfer: total to send " + money(c.sendTotal != null ? c.sendTotal : r2(c.net + c.milePay)) + "."
     : "";
   return "" +
   "<div class=\"stub-head\">" +
@@ -1656,8 +1675,9 @@ $("filAddBtn").onclick = function () {
 // ============================================================================
 // PAYDAY PAYOUT LIST (Krystal, 2026-11-11)
 // One list for payday morning: who gets paid, how much, where it goes.
-// Paid ticks are saved on this phone only. Net pay is the app's net —
-// mileage is included in it (as on the paystub), not a separate payment.
+// Paid ticks are saved on this phone only. Net pay is wages only; mileage
+// is tracked separately and shown with each person — one e-transfer per
+// person covers net pay + mileage, and the total to send is shown.
 // ============================================================================
 const PAYKEY = "ravenPayrollPayoutsV1";      // paid ticks — { "payDate|emp": {paidAt} }
 let payouts = JSON.parse(localStorage.getItem(PAYKEY) || "{}");
@@ -1679,17 +1699,17 @@ function renderPayoutList(){
   if (!d) { el.innerHTML = "<p class='small'>No saved pay runs yet — calculate and save each employee's run first.</p>"; return; }
   var list = runs.filter(function (r) { return r.payDate === d; });
   if (!list.length) { el.innerHTML = "<p class='small'>No saved pay runs for " + esc(d) + ".</p>"; return; }
-  var total = 0; list.forEach(function (r) { total += r.net; });
+  var total = 0; list.forEach(function (r) { total += r.net + (r.milePay || 0); });
   el.innerHTML = list.map(function (r) {
     var email = employeeEmail(r.emp);
     var key = d + "|" + r.emp;
     var paid = payouts[key];
-    return "<div class='card" + (paid ? " sent" : "") + "'><strong>" + esc(r.emp) + "</strong> — net pay " + money(r.net) + " (" + esc(r.ppStart) + " to " + esc(r.ppEnd) + ")" +
+    var send = r2(r.net + (r.milePay || 0));
+    return "<div class='card" + (paid ? " sent" : "") + "'><strong>" + esc(r.emp) + "</strong> — " + (r.milePay ? "send " + money(send) + " by e-transfer (net pay " + money(r.net) + " + mileage " + money(r.milePay) + ", " + (r.mileKm || 0).toFixed(1) + " km)" : "net pay " + money(r.net)) + " (" + esc(r.ppStart) + " to " + esc(r.ppEnd) + ")" +
       "<br>E-transfer to: " + (email ? esc(email) : "<span class='warn'><strong>NO EMAIL ON FILE — check the Sheet's Employees tab.</strong></span>") +
-      (r.milePay ? "<br><span class='small'>Includes mileage " + money(r.milePay) + " (" + (r.mileKm || 0).toFixed(1) + " km).</span>" : "") +
       "<br>" + (paid ? "<span class='ok'>Paid on " + esc(String(paid.paidAt || "").slice(0, 10)) + ".</span> " : "<span class='warn'>Not paid yet.</span> ") +
       "<button class='secondary smallbtn' onclick='togglePaid(\"" + esc(d) + "\",\"" + esc(r.emp).replace(/"/g, "") + "\")'>" + (paid ? "Undo paid" : "Mark as paid") + "</button></div>";
-  }).join("") + "<p class='small'><strong>Total net pay for " + esc(d) + ": " + money(total) + "</strong> (" + list.length + " person(s)).</p>";
+  }).join("") + "<p class='small'><strong>Total to send by e-transfer for " + esc(d) + ": " + money(total) + "</strong> (net pay + mileage, " + list.length + " person(s)).</p>";
 }
 window.togglePaid = function (d, emp) {
   var key = d + "|" + emp;
