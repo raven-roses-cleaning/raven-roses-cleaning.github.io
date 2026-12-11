@@ -172,7 +172,7 @@
 <p id="trainingNote" class="small" style="font-weight:700"></p>
 <div id="timecardWrap" style="display:none">
   <h3>Time card — submitted hours</h3>
-  <p class="small">What this employee submitted for this pay period. Read-only — check it before you calculate.</p>
+  <p class="small">What this employee submitted for this pay period. Tap the hours to correct them right here — the pay run follows the corrected hours. Check it before you calculate.</p>
   <div id="timecardList"></div>
 </div>
 <div class="row">
@@ -663,7 +663,41 @@ function payNormMonth(v){
 // REPLACE the stale local copy, not sit beside it as a duplicate (that
 // bug showed 12.69 training hrs instead of 6.67). Rows without a clock-in
 // time fall back to name + job + date.
-function entryMergeKey(e) { return e.in ? [e.name, e.job, e.in].join("|") : [e.name, e.job, e.date, "no-in"].join("|"); } function normEntry(r) {
+function entryMergeKey(e) { return e.in ? [e.name, e.job, e.in].join("|") : [e.name, e.job, e.date, "no-in"].join("|"); }
+// Hours Krystal corrected right in the time-card list (2026-12-10): kept
+// on this phone, keyed by shift (entryMergeKey), and re-applied after
+// every backend pull — so a correction is never wiped out by re-pulling.
+const HOVERRIDEKEY = "ravenHoursOverridesV1";
+let hourOverrides = {};
+try { hourOverrides = JSON.parse(localStorage.getItem(HOVERRIDEKEY) || "{}") || {}; } catch (err) { hourOverrides = {}; }
+function applyHourOverrides() {
+  var changed = false;
+  (entries || []).forEach(function (e) {
+    var k = entryMergeKey(e);
+    if (hourOverrides.hasOwnProperty(k) && (e.hours || 0) !== hourOverrides[k]) { e.hours = hourOverrides[k]; e.adjusted = true; changed = true; }
+  });
+  return changed;
+}
+function correctEntryHours(list, key, val) {
+  var h = Math.round(Math.max(0, parseFloat(val) || 0) * 100) / 100;
+  var found = false;
+  (list || []).forEach(function (e) { if (entryMergeKey(e) === key) { e.hours = h; e.adjusted = true; found = true; } });
+  return found ? h : null;
+}
+// Tap a row's hours in the time-card list and type the right number — the
+// pay-run fields follow the corrected hours, and the correction sticks.
+function setEntryHours(key, val) {
+  var h = correctEntryHours(entries, key, val);
+  if (h === null) return false;
+  hourOverrides[key] = h;
+  try { localStorage.setItem(HOVERRIDEKEY, JSON.stringify(hourOverrides)); } catch (err) {}
+  saveLocals();
+  fillRunFromEntries();
+  renderTimecard();
+  updateVacPayAmt();
+  $("pullStatus").textContent = "Hours corrected to " + h.toFixed(2) + " for that shift — the pay run above follows the corrected hours. Check it, then Calculate.";
+  return true;
+} function normEntry(r) {
   return {
     name: r.Employee || r.name, job: r.Job || r.job, date: payNormDate(r.Date || r.date),
     in: r.ClockIn ? Number(r.ClockIn) : r.in, out: r.ClockOut ? Number(r.ClockOut) : (r.out || null),
@@ -682,6 +716,9 @@ function pullBackendData() {
   return backendJsonp("getData", { name: mgrSession.name, token: mgrSession.token }).then(function (d) {
     if (!d || !d.ok) { $("backendStatus").innerHTML = "Could not pull from the backend: " + esc((d && d.error) || "no reply") + ". The manual JSON import below still works."; return; }
     if (d.entries) entries = mergeByKeyLastWins(entries, d.entries.map(normEntry), entryMergeKey);
+    // Re-apply any hours Krystal corrected in the time-card list — the
+    // backend copy would otherwise overwrite her correction on this pull.
+    applyHourOverrides();
     if (d.mileage) mileage = mergeByKey(mileage, d.mileage.map(function (r) {
       return { date: payNormDate(r.Date || r.date), start: r.Start || r.start, end: r.End || r.end,
         km: Number(r.Km || r.km), type: "between", name: r.Employee || r.name };
@@ -1038,17 +1075,27 @@ function renderTimecard() {
   var rows = entries.filter(function (e) {
     return samePerson(e.name, emp) && e.date >= start && e.date <= end && e.out && (e.hours || 0) > 0;
   }).sort(function (a, b) { return (a.date < b.date ? -1 : a.date > b.date ? 1 : (a.in || 0) - (b.in || 0)); });
-  var html;
+  var html, htmlPlain;
   if (!rows.length) {
     html = "<p class='small'>No submitted hours for " + esc(emp) + " in " + esc(start) + " to " + esc(end) + " yet.</p>";
+    htmlPlain = html;
   } else {
-    var regH = 0, trnH = 0;
-    var body = rows.map(function (e) {
+    var regH = 0, trnH = 0, body = "", bodyPlain = "";
+    rows.forEach(function (e) {
       var h = e.hours || 0;
       var isTrn = entryIsTraining(e); // scheduled shift kind, not the clock-in flag
       if (isTrn) trnH += h; else regH += h;
-      return "<tr><td>" + esc(fmtDay(e.date)) + "</td><td>" + esc(e.job || "") + "</td><td>" + esc(fmtClock(e.in)) + "</td><td>" + esc(fmtClock(e.out)) + "</td><td style='text-align:right'>" + h.toFixed(2) + "</td><td>" + (isTrn ? "Training" : "Regular") + "</td></tr>";
-    }).join("");
+      var cells = "<td>" + esc(fmtDay(e.date)) + "</td><td>" + esc(e.job || "") + "</td><td>" + esc(fmtClock(e.in)) + "</td><td>" + esc(fmtClock(e.out)) + "</td>";
+      var typeCell = "<td>" + (isTrn ? "Training" : "Regular") + "</td>";
+      // Hours are editable right here (Krystal, 2026-12-10): tap the
+      // number to correct a wrong clock-in — the pay run follows the
+      // corrected hours. Corrected rows are shaded so she can see what
+      // she changed. The paystub copy below stays plain text, for a
+      // clean printed record.
+      var inputStyle = "width:68px;text-align:right" + (e.adjusted ? ";background:#fff3cd" : "");
+      body += "<tr>" + cells + "<td style='text-align:right'><input type='number' min='0' step='0.01' value='" + h.toFixed(2) + "' data-hkey='" + esc(entryMergeKey(e)) + "' onchange='setEntryHours(this.dataset.hkey, this.value)' style='" + inputStyle + "'" + (e.adjusted ? " title='Hours corrected by Krystal'" : "") + "></td>" + typeCell + "</tr>";
+      bodyPlain += "<tr>" + cells + "<td style='text-align:right'>" + h.toFixed(2) + "</td>" + typeCell + "</tr>";
+    });
     var tot = regH + trnH;
     var splitTxt = (regH ? regH.toFixed(2) + " regular" : "") + (regH && trnH ? " + " : "") + (trnH ? trnH.toFixed(2) + " training" : "");
     // Paid hours (Krystal, 2026-12-10): the paystub is based on the hours
@@ -1067,17 +1114,21 @@ function renderTimecard() {
       paidRow = "<tr><td colspan='4'><strong>Paid hours</strong></td><td style='text-align:right'><strong>" + paidTot.toFixed(2) + "</strong></td><td><strong>" + paidSplit + "</strong></td></tr>";
     }
     html = "<table><thead><tr><th>Date</th><th>Job</th><th>In</th><th>Out</th><th style='text-align:right'>Hours</th><th>Type</th></tr></thead><tbody>" + body + "</tbody><tfoot><tr><td colspan='4'><strong>Total submitted</strong></td><td style='text-align:right'><strong>" + tot.toFixed(2) + "</strong></td><td><strong>" + splitTxt + "</strong></td></tr>" + paidRow + "</tfoot></table>";
+    var htmlPlain = "<table><thead><tr><th>Date</th><th>Job</th><th>In</th><th>Out</th><th style='text-align:right'>Hours</th><th>Type</th></tr></thead><tbody>" + bodyPlain + "</tbody><tfoot><tr><td colspan='4'><strong>Total submitted</strong></td><td style='text-align:right'><strong>" + tot.toFixed(2) + "</strong></td><td><strong>" + splitTxt + "</strong></td></tr>" + paidRow + "</tfoot></table>";
   }
   list.innerHTML = html;
   wrap.style.display = "";
   if (stubWrap) stubWrap.style.display = "";
-  if (stubList) stubList.innerHTML = html;
+  if (stubList) stubList.innerHTML = htmlPlain;
 }
-$("pullRunBtn").onclick = function () {
+// Fill the pay-run hour fields from the time-card entries: the same split
+// the pull uses, reused when Krystal corrects a row's hours right in the
+// time-card list — the fields follow the list. Returns the split, or null
+// when no employee or period is picked.
+function fillRunFromEntries() {
   var emp = currentEmployee();
   var start = $("ppStart").value, end = $("ppEnd").value;
-  if (!emp) { alert("Pick an employee first."); return; }
-  if (!start || !end) { alert("Pick the pay period start and end first."); return; }
+  if (!emp || !start || !end) return null;
   var inPeriod = entries.filter(function (e) {
     return samePerson(e.name, emp) && e.date >= start && e.date <= end && e.out && (e.hours || 0) > 0;
   });
@@ -1106,6 +1157,15 @@ $("pullRunBtn").onclick = function () {
   if (training.length) {
     $("trainingNote").textContent = "TRAINING in this period: " + trainingHours.toFixed(2) + " hrs at $20/hr — pulled in below at $20, in the same pay run as the regular hours.";
   } else { $("trainingNote").textContent = ""; }
+  return { inPeriod: inPeriod, training: training, regular: regular, moEntries: moEntries, split: split, moSplit: moSplit };
+}
+$("pullRunBtn").onclick = function () {
+  var emp = currentEmployee();
+  var start = $("ppStart").value, end = $("ppEnd").value;
+  if (!emp) { alert("Pick an employee first."); return; }
+  if (!start || !end) { alert("Pick the pay period start and end first."); return; }
+  var f = fillRunFromEntries();
+  if (!f) return;
   var km = mileage.filter(function (m) { return samePerson(m.name, emp) && m.date >= start && m.date <= end && m.type === "between"; })
     .reduce(function (s, m) { return s + (m.km || 0); }, 0);
   $("mileKm").value = km.toFixed(1);
@@ -1116,9 +1176,9 @@ $("pullRunBtn").onclick = function () {
   $("sickHint").textContent = sickDays.length
     ? sickDays.length + " approved paid sick day(s) in this period (" + sickDays.map(function (r) { return r.date; }).join(", ") + "). Enter the paid sick hours above at the regular rate — a sick day is paid at the employee's usual shift hours, so check how many hours that day would have been."
     : "No approved paid sick days in this period.";
-  var moTotal = moSplit.regular + moSplit.ot15 + moSplit.ot20;
-  var schedNote = (!paySchedule.length && regular.length) ? " No schedule was pulled from the backend, so move-in/out hours could not be priced — all hours are at the regular rate — and training was taken from the time card as recorded. Pull from the backend first, then pull the run again." : "";
-  $("pullStatus").textContent = "Pulled for " + emp + ": " + inPeriod.length + " clocked entries (" + split.regular.toFixed(2) + " regular hrs, " + split.ot15.toFixed(2) + " hrs at 1.5×, " + split.ot20.toFixed(2) + " hrs at 2×" + (moTotal > 0 ? "; move-in/out " + moTotal.toFixed(2) + " hrs (" + moSplit.regular.toFixed(2) + " reg, " + moSplit.ot15.toFixed(2) + " at 1.5×, " + moSplit.ot20.toFixed(2) + " at 2×)" : "") + "), " + km.toFixed(1) + " payable km. Check the fields, then Calculate." + schedNote;
+  var moTotal = f.moSplit.regular + f.moSplit.ot15 + f.moSplit.ot20;
+  var schedNote = (!paySchedule.length && f.regular.length) ? " No schedule was pulled from the backend, so move-in/out hours could not be priced — all hours are at the regular rate — and training was taken from the time card as recorded. Pull from the backend first, then pull the run again." : "";
+  $("pullStatus").textContent = "Pulled for " + emp + ": " + f.inPeriod.length + " clocked entries (" + f.split.regular.toFixed(2) + " regular hrs, " + f.split.ot15.toFixed(2) + " hrs at 1.5×, " + f.split.ot20.toFixed(2) + " hrs at 2×" + (moTotal > 0 ? "; move-in/out " + moTotal.toFixed(2) + " hrs (" + f.moSplit.regular.toFixed(2) + " reg, " + f.moSplit.ot15.toFixed(2) + " at 1.5×, " + f.moSplit.ot20.toFixed(2) + " at 2×)" : "") + "), " + km.toFixed(1) + " payable km. Check the fields, then Calculate." + schedNote;
   renderTimecard();
   updateVacPayAmt();
 };
