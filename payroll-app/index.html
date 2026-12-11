@@ -43,6 +43,10 @@
   #dueModal .modal-card{max-width:520px;margin:8vh auto 0;background:#fffdf7;border:2px solid #b58900;border-radius:16px;padding:20px;box-shadow:0 8px 32px rgba(0,0,0,.35)}
   #dueModal h3{font-family:"Cormorant Garamond",serif;color:#221f1a;margin-top:0}
   #dueModal ol{padding-left:1.2em} #dueModal li{margin:.5em 0}
+  /* Print mode note (CRA section): only shown while the print mode is
+     set to the CRA report. The noprint class keeps it off the paper. */
+  .printmode-note { display:none; }
+  body.print-cra .printmode-note { display:block; }
   /* Print: hide the app chrome. The Print paystub / Print report buttons
      add a body class first (see printOnly), so only that one section prints. */
   @media print {
@@ -58,7 +62,8 @@
     section[data-section="paystub"] { display:block !important; }
     section[data-section="paystub"] > h2 { display:none !important; }
     #draftBanner { display:none !important; }
-    /* CRA report mode (Print this report button): print only the CRA report. */
+    /* CRA report mode (Print this report button; body.print-cra is
+       persistent — set by Print this report, cleared by Print paystub). */
     body.print-cra section[data-section="paystub"] { display:none !important; }
     body.print-cra section[data-section="crareport"] { display:block !important; }
   }
@@ -303,6 +308,7 @@
 <h2>Monthly CRA remittance report</h2>
 <div class="card">
   <p class="small">One report per month, for the month you actually pay CRA. The totals come from the saved pay runs above — the same numbers, one source of truth — so this report always matches the runs for that month. It does <strong>not</strong> file anything to CRA: you pay it yourself, online or at the bank, using the report below.</p>
+  <p class="small printmode-note noprint">Print mode is set to this CRA report — the phone's own Print will print this report until you print a paystub.</p>
   <label for="craMonth">Month to report</label>
   <input id="craMonth" type="month">
   <button id="craShowBtn" class="secondary">Show this month's remittance report</button>
@@ -1379,13 +1385,20 @@ function calculate(){
   renderTimecard();
   return lastCalc;
 }
-// Print one section only. The body class alone was NOT enough on Krystal's
-// Android phone — the print dialog still captured all 17 sections (8 pages).
-// So this now hides every other section with an inline style (a direct DOM
-// change, not just a class) and forces a synchronous reflow before calling
-// window.print(), so the print snapshot really only contains the one section.
-// Restores everything when the print dialog closes (afterprint), with a 60s
-// fallback so the hiding can never stick and blank the app on screen.
+// Print mode is persistent (Krystal, 2026-12-10): which section prints is
+// a state that stays on the body until she prints the other thing — not a
+// class added right before window.print(). A class added right before
+// print() kept losing the race on her Android phone, and the print CSS
+// defaults to the paystub, so "Print this report" showed the paystub.
+// Now ANY print — the in-app button or the phone's own Print — gives the
+// section the mode is set to.
+const PRINTMODEKEY = "ravenPrintModeV1";
+function setPrintMode(mode) {
+  if (mode === "cra") document.body.classList.add("print-cra");
+  else document.body.classList.remove("print-cra");
+  try { localStorage.setItem(PRINTMODEKEY, mode); } catch (err) {}
+}
+try { if (localStorage.getItem(PRINTMODEKEY) === "cra") document.body.classList.add("print-cra"); } catch (err) {}
 function printOnly(cls) {
   var target = cls === "print-paystub" ? "paystub" : "crareport";
   var secs = document.querySelectorAll("section.pay-section");
@@ -1396,12 +1409,11 @@ function printOnly(cls) {
       s.style.display = "none";
     }
   });
-  document.body.classList.add(cls);
+  setPrintMode(target === "crareport" ? "cra" : "paystub");
   // Force a synchronous reflow so the hidden sections are really gone
   // before the print dialog snapshots the page (Android Chrome).
   void document.body.offsetHeight;
   var done = function () {
-    document.body.classList.remove(cls);
     hidden.forEach(function (s) { s.style.display = ""; });
     window.removeEventListener("afterprint", done);
   };
