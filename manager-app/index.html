@@ -2876,6 +2876,13 @@ window.loadHouse = function(n){
   $("hiTasks").value = houseInstructions[n] ? houseInstructions[n].tasks : "";
   $("hiSpecial").value = houseInstructions[n] ? houseInstructions[n].special : "";
   $("hiCodes").value = houseInstructions[n] ? (houseInstructions[n].codes || "") : "";
+  // The form sits above the list, and the list is a full screen tall on a
+  // phone — without this, tapping Edit filled the form off-screen and
+  // nothing visibly happened (Krystal, 2026-12-11: "It wont let me edit").
+  // Same pattern as the Supplies Guide edit: say what is being edited,
+  // then scroll the form into view.
+  $("hiStatus").textContent = "Editing " + n + " — change the fields above, then tap “Save house instructions”.";
+  $("hiName").scrollIntoView({ behavior: "smooth", block: "start" });
 };
 $("hiSaveBtn").onclick = () => {
   const n = $("hiName").value.trim();
