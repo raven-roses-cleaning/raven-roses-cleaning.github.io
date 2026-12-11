@@ -1043,7 +1043,22 @@ function renderTimecard() {
     }).join("");
     var tot = regH + trnH;
     var splitTxt = (regH ? regH.toFixed(2) + " regular" : "") + (regH && trnH ? " + " : "") + (trnH ? trnH.toFixed(2) + " training" : "");
-    html = "<table><thead><tr><th>Date</th><th>Job</th><th>In</th><th>Out</th><th style='text-align:right'>Hours</th><th>Type</th></tr></thead><tbody>" + body + "</tbody><tfoot><tr><td colspan='4'><strong>Total submitted</strong></td><td style='text-align:right'><strong>" + tot.toFixed(2) + "</strong></td><td><strong>" + splitTxt + "</strong></td></tr></tfoot></table>";
+    // Paid hours (Krystal, 2026-12-10): the paystub is based on the hours
+    // in the form, which she may have adjusted (a few minutes short of 3
+    // hours pays the full 3). When those paid hours differ from the raw
+    // clocked total, show them as a second line so the record matches the
+    // pay — e.g. submitted 4.89, paid 5.00 regular. Only shown when they
+    // differ, so a straight pull shows no extra line.
+    function paidNum(v) { var n = parseFloat(v); return isNaN(n) ? 0 : n; }
+    var paidReg = paidNum($("hours").value) + paidNum($("ot15").value) + paidNum($("ot20").value) + paidNum($("moHours").value) + paidNum($("moOt15").value) + paidNum($("moOt20").value);
+    var paidTrn = paidNum($("trainHours").value);
+    var paidTot = paidReg + paidTrn;
+    var paidRow = "";
+    if (paidTot > 0 && Math.abs(paidTot - tot) > 0.005) {
+      var paidSplit = (paidReg ? paidReg.toFixed(2) + " regular" : "") + (paidReg && paidTrn ? " + " : "") + (paidTrn ? paidTrn.toFixed(2) + " training" : "");
+      paidRow = "<tr><td colspan='4'><strong>Paid hours</strong></td><td style='text-align:right'><strong>" + paidTot.toFixed(2) + "</strong></td><td><strong>" + paidSplit + "</strong></td></tr>";
+    }
+    html = "<table><thead><tr><th>Date</th><th>Job</th><th>In</th><th>Out</th><th style='text-align:right'>Hours</th><th>Type</th></tr></thead><tbody>" + body + "</tbody><tfoot><tr><td colspan='4'><strong>Total submitted</strong></td><td style='text-align:right'><strong>" + tot.toFixed(2) + "</strong></td><td><strong>" + splitTxt + "</strong></td></tr>" + paidRow + "</tfoot></table>";
   }
   list.innerHTML = html;
   wrap.style.display = "";
@@ -1272,6 +1287,9 @@ function calculate(){
   ].join("\n");
   $("calcStatus").innerHTML = '<span class="ok">Calculated: gross ' + money(gross) + ', deductions ' + money(cpp + cpp2 + ei + incomeTax + otherDed) + ', net ' + money(net) + ', total to remit ' + money(remitTotal) + '.</span>';
   renderEmailList();
+  // Refresh the submitted-hours list so its Paid hours line (when the form
+  // hours differ from the raw clocked total) shows in the paystub copy.
+  renderTimecard();
   return lastCalc;
 }
 // Print one section only. The body class alone was NOT enough on Krystal's
