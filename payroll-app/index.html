@@ -151,7 +151,7 @@
 <section class="pay-section" data-section="whats-due">
 <h2>What's due — at a glance</h2>
 <div class="card">
-  <p class="small">Next payday, next CRA payment, and anything still missing — all in one place. Tap <strong>How to do this</strong> on any item for plain steps: where to go and what to do.</p>
+  <p class="small">Next payday, next CRA payment, and anything still missing — all in one place. Tap <strong>How to do this</strong> on any item for plain steps, or the gold button beside it to be taken straight to the exact place to do it.</p>
   <div id="whatsDueList"><p class="small">Loading…</p></div>
   <button id="whatsDueRefreshBtn" class="secondary smallbtn">Refresh this list</button>
 </div>
@@ -2169,6 +2169,28 @@ const DUE_GUIDES = {
   ] }
 };
 let dueModalKey = "";
+// Direct "take me there" links (Krystal, 2026-12-13): each item gets a
+// button that opens the exact place to do it — the CRA page, or the
+// section of this app where the work happens.
+const DUE_LINKS = {
+  payday: { label: "Go to the pay run", section: "payrun" },
+  remit: { label: "Pay at CRA My Business Account", url: "https://canada.ca/my-cra-business-account" },
+  bn: { label: "Open CRA My Business Account", url: "https://canada.ca/my-cra-business-account" },
+  rp: { label: "Open CRA My Business Account", url: "https://canada.ca/my-cra-business-account" },
+  crate: { label: "CRA mileage rates page", url: "https://www.canada.ca/en/revenue-agency/services/tax/businesses/topics/payroll/benefits-allowances/automobile/automobile-motor-vehicle-allowances.html" },
+  verify: { label: "Open CRA PDOC calculator", url: "https://www.canada.ca/en/revenue-agency/services/e-services/digital-services-businesses/payroll-deductions-online-calculator.html" },
+  td1: { label: "Get TD1 forms at CRA", url: "https://www.canada.ca/en/revenue-agency/services/tax/businesses/topics/payroll/set-up-new-employee/filing-form-td1.html" },
+  t4: { label: "Open CRA Web Forms (T4)", url: "https://www.canada.ca/en/revenue-agency/services/e-services/filing-information-returns-electronically-t4-t5-other-types-returns-overview/filing-information-returns-electronically-t4-t5-other-types-returns-file/filing-web-forms.html" }
+};
+function openDueLink(key){
+  var l = DUE_LINKS[key]; if (!l) return;
+  if (l.section) {
+    var sec = document.querySelector('section[data-section="' + l.section + '"]');
+    if (sec) sec.scrollIntoView({ behavior: "smooth" });
+  } else if (l.url) {
+    window.open(l.url, "_blank");
+  }
+}
 function showDueGuide(key){
   var g = DUE_GUIDES[key]; if (!g) return;
   dueModalKey = key;
@@ -2228,7 +2250,9 @@ function renderWhatsDue(){
   // 8. T4 slips (year-end — due March 1, 2027 for the 2026 tax year).
   items.push({ key: "t4", dot: "amber", title: "T4 slips — due March 1, 2027 (for 2026)", sub: "What to give White Rapids Books, and how to file them yourself on CRA Web Forms." });
   el.innerHTML = items.map(function (it) {
-    return "<div class='dueitem'><span class='dot " + it.dot + "'></span><div class='txt'><b>" + esc(it.title) + "</b><br><span class='small'>" + esc(it.sub) + "</span><br><button class='secondary' onclick='showDueGuide(\"" + it.key + "\")'>How to do this</button></div></div>";
+    var link = DUE_LINKS[it.key];
+    var linkBtn = link ? " <button onclick='openDueLink(\"" + it.key + "\")'>" + esc(link.label) + "</button>" : "";
+    return "<div class='dueitem'><span class='dot " + it.dot + "'></span><div class='txt'><b>" + esc(it.title) + "</b><br><span class='small'>" + esc(it.sub) + "</span><br><button class='secondary' onclick='showDueGuide(\"" + it.key + "\")'>How to do this</button>" + linkBtn + "</div></div>";
   }).join("") + (items.length === 0 ? "<p class='small'>Nothing outstanding.</p>" : "");
 }
 $("whatsDueRefreshBtn").onclick = renderWhatsDue;
