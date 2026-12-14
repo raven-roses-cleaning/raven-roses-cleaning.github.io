@@ -2173,7 +2173,7 @@ let dueModalKey = "";
 // button that jumps to the section of THIS app where the work happens.
 const DUE_LINKS = {
   payday: { label: "Go to the pay run", section: "payrun" },
-  remit: { label: "Go to the remittance report", section: "crareport" },
+  remit: { label: "Go to this month's deduction amounts", section: "crareport" },
   bn: { label: "Go to your CRA numbers", section: "crareport" },
   rp: { label: "Go to your CRA numbers", section: "crareport" },
   crate: { label: "Go to the rates", section: "rates" },
@@ -2183,6 +2183,14 @@ const DUE_LINKS = {
 };
 function openDueLink(key){
   var l = DUE_LINKS[key]; if (!l) return;
+  if (key === "remit") {
+    // Land on the source-deduction amounts for the month that is due:
+    // set the report month to the latest saved pay-run month and show it.
+    var months = runs.map(function (r) { return String(r.ppEnd || r.payDate || "").slice(0, 7); }).filter(Boolean);
+    var remMonth = months.sort().pop() || localDateStr().slice(0, 7);
+    $("craMonth").value = remMonth;
+    renderCraReport();
+  }
   if (l.section) {
     var sec = document.querySelector('section[data-section="' + l.section + '"]');
     if (sec) sec.scrollIntoView({ behavior: "smooth" });
