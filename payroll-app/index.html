@@ -151,7 +151,7 @@
 <section class="pay-section" data-section="whats-due">
 <h2>What's due — at a glance</h2>
 <div class="card">
-  <p class="small">Next payday, next CRA payment, and anything still missing — all in one place. Tap <strong>How to do this</strong> on any item for plain steps, or the gold button beside it to be taken straight to the exact place to do it.</p>
+  <p class="small">Next payday, next CRA payment, and anything still missing — all in one place. Tap <strong>How to do this</strong> on any item for plain steps, or the gold button beside it to jump straight to that part of this app.</p>
   <div id="whatsDueList"><p class="small">Loading…</p></div>
   <button id="whatsDueRefreshBtn" class="secondary smallbtn">Refresh this list</button>
 </div>
@@ -2170,17 +2170,16 @@ const DUE_GUIDES = {
 };
 let dueModalKey = "";
 // Direct "take me there" links (Krystal, 2026-12-13): each item gets a
-// button that opens the exact place to do it — the CRA page, or the
-// section of this app where the work happens.
+// button that jumps to the section of THIS app where the work happens.
 const DUE_LINKS = {
   payday: { label: "Go to the pay run", section: "payrun" },
-  remit: { label: "Pay at CRA My Business Account", url: "https://canada.ca/my-cra-business-account" },
-  bn: { label: "Open CRA My Business Account", url: "https://canada.ca/my-cra-business-account" },
-  rp: { label: "Open CRA My Business Account", url: "https://canada.ca/my-cra-business-account" },
-  crate: { label: "CRA mileage rates page", url: "https://www.canada.ca/en/revenue-agency/services/tax/businesses/topics/payroll/benefits-allowances/automobile/automobile-motor-vehicle-allowances.html" },
-  verify: { label: "Open CRA PDOC calculator", url: "https://www.canada.ca/en/revenue-agency/services/e-services/digital-services-businesses/payroll-deductions-online-calculator.html" },
-  td1: { label: "Get TD1 forms at CRA", url: "https://www.canada.ca/en/revenue-agency/services/tax/businesses/topics/payroll/set-up-new-employee/filing-form-td1.html" },
-  t4: { label: "Open CRA Web Forms (T4)", url: "https://www.canada.ca/en/revenue-agency/services/e-services/filing-information-returns-electronically-t4-t5-other-types-returns-overview/filing-information-returns-electronically-t4-t5-other-types-returns-file/filing-web-forms.html" }
+  remit: { label: "Go to the remittance report", section: "crareport" },
+  bn: { label: "Go to your CRA numbers", section: "crareport" },
+  rp: { label: "Go to your CRA numbers", section: "crareport" },
+  crate: { label: "Go to the rates", section: "rates" },
+  verify: { label: "Go to the pay run", section: "payrun" },
+  td1: { label: "Go to the TD1 section", section: "td1" },
+  t4: { label: "Go to the T4 slip maker", section: "t4slip" }
 };
 function openDueLink(key){
   var l = DUE_LINKS[key]; if (!l) return;
