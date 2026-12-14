@@ -2181,14 +2181,20 @@ const DUE_LINKS = {
   td1: { label: "Go to the TD1 section", section: "td1" },
   t4: { label: "Go to the T4 slip maker", section: "t4slip" }
 };
+function dueRemitMonth(){
+  // Earliest month with saved pay runs that has not been marked remitted;
+  // if every month is paid, the latest month.
+  var months = Array.from(new Set(runs.map(function (r) { return String(r.ppEnd || r.payDate || "").slice(0, 7); }).filter(Boolean))).sort();
+  if (!months.length) return localDateStr().slice(0, 7);
+  var unpaid = months.filter(function (m) { return !remittances.some(function (r) { return r.month === m; }); });
+  return unpaid.length ? unpaid[0] : months[months.length - 1];
+}
 function openDueLink(key){
   var l = DUE_LINKS[key]; if (!l) return;
   if (key === "remit") {
     // Land on the source-deduction amounts for the month that is due:
     // set the report month to the latest saved pay-run month and show it.
-    var months = runs.map(function (r) { return String(r.ppEnd || r.payDate || "").slice(0, 7); }).filter(Boolean);
-    var remMonth = months.sort().pop() || localDateStr().slice(0, 7);
-    $("craMonth").value = remMonth;
+    $("craMonth").value = dueRemitMonth();
     renderCraReport();
   }
   if (l.section) {
@@ -2231,8 +2237,7 @@ function renderWhatsDue(){
   // 1. Next payday.
   items.push({ key: "payday", dot: "amber", title: "Next payday — " + nextFridayStr(), sub: "Bi-weekly, e-transfer in the morning. Cut-off: " + cutoffStr() + ". Run the pay run in section 1 first." });
   // 2. Next CRA remittance.
-  var months = runs.map(function (r) { return String(r.ppEnd || r.payDate || "").slice(0, 7); }).filter(Boolean);
-  var remMonth = months.sort().pop() || localDateStr().slice(0, 7);
+  var remMonth = dueRemitMonth();
   var remDue = dueDateForMonth(remMonth);
   var already = remittances.some(function (r) { return r.month === remMonth; });
   items.push({ key: "remit", dot: already ? "green" : "red", title: already ? "CRA remittance for " + monthName(remMonth) + " — already paid" : "CRA remittance for " + monthName(remMonth) + " — due " + remDue, sub: already ? "Marked as remitted. Do not pay this month again unless it is a correction." : "Pay by the 15th of the following month (regular / new remitter)." });
