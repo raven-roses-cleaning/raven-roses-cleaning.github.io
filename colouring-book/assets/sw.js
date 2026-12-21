@@ -8,7 +8,7 @@
    (the activate handler deletes every cache that is not this one)
    and can never be shown a book that is missing the announced
    page. Bump this number on every future page addition too. */
-var CACHE = 'raven-colouring-v48';
+var CACHE = 'raven-colouring-v49';
 var FILES = [
   './manifest.json',
   './icons/icon-192.png',
@@ -31,7 +31,8 @@ var FILES = [
   './raven-page-14-rose-garden-maze.webp',
   './raven-page-15-old-stone-bridge.webp',
   './raven-page-16-christmas-evergreen.webp',
-  './raven-page-17-candlelit-window.webp'
+  './raven-page-17-candlelit-window.webp',
+  './raven-page-18-winter-roses-holly.webp'
 ];
 self.addEventListener('install', function (e) {
   e.waitUntil(
