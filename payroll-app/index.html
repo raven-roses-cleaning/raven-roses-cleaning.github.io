@@ -1722,7 +1722,7 @@ function renderPayoutList(){
   var list = runs.filter(function (r) { return r.payDate === d; });
   if (!list.length) { el.innerHTML = "<p class='small'>No saved pay runs for " + esc(d) + ".</p>"; return; }
   var total = 0; list.forEach(function (r) { total += r.net + (r.milePay || 0); });
-  el.innerHTML = list.map(function (r) {
+  el.innerHTML = list.map(function (r, idx) {
     var email = employeeEmail(r.emp);
     var key = d + "|" + r.emp;
     var paid = payouts[key];
@@ -1933,13 +1933,18 @@ function employeeEmail(name) {
 function sendRecordFor(emp, start, end) {
   return paystubSends.find(function (s) { return s.employee === emp && s.periodStart === start && s.periodEnd === end; });
 }
+var emailNotes = {}; // typed messages per employee+period, kept across re-renders
+function paystubEmailText(run, note) {
+  var n = String(note || "").trim();
+  return (n ? n + "\n\n" : "") + paystubText(run);
+}
 function renderEmailList() {
   var el = $("emailList"); if (!el) return;
   var start = $("ppStart").value, end = $("ppEnd").value;
   $("emailPeriodLabel").textContent = (start && end) ? start + " to " + end : "pick a pay period in section 1 above";
   var list = runsForPeriod();
   if (!list.length) { el.innerHTML = "<p class='small'>No saved pay runs for this period yet — calculate and save each employee's run first, then come back here.</p>"; return; }
-  el.innerHTML = list.map(function (r) {
+  el.innerHTML = list.map(function (r, idx) {
     var email = employeeEmail(r.emp);
     var sent = sendRecordFor(r.emp, r.ppStart, r.ppEnd);
     var status = sent
@@ -1951,9 +1956,14 @@ function renderEmailList() {
       var href = "mailto:" + encodeURIComponent(email) + "?subject=" + encodeURIComponent(subject) + "&body=" + encodeURIComponent(paystubText(r));
       mailto = "<br><a href='" + href + "'><button class='smallbtn secondary' type='button'>Send by email</button></a> <button class='smallbtn secondary' onclick='markSent(\"" + esc(r.emp).replace(/"/g, "") + "\")'>Mark as sent</button>";
     }
+    var noteKey = r.emp + "|" + r.ppStart + "|" + r.ppEnd;
+    var noteBox = email
+      ? "<br><label>Message to include (optional)</label><textarea id='emailNote-" + idx + "' rows='2' placeholder='e.g. Updated paystub — your Dec 11 mileage (5.3 km) has been added.' oninput='emailNotes[\"" + esc(noteKey).replace(/"/g, "") + "\"] = this.value'>" + esc(emailNotes[noteKey] || "") + "</textarea>" +
+        "<button class='smallbtn' type='button' onclick='emailOnePaystub(" + idx + ")'>" + (sent ? "Re-email updated paystub" : "Email this paystub") + "</button>"
+      : "";
     return "<div class='card" + (sent ? " sent" : "") + "'><strong>" + esc(r.emp) + "</strong> — net " + money(r.net) + " for " + esc(r.ppStart) + " to " + esc(r.ppEnd) +
       "<br>Email on file: " + (email ? esc(email) : "<span class='warn'><strong>NO EMAIL ON FILE — will be skipped.</strong> Add it in the manager app → Employees, or in the Sheet's Employees tab.</span>") +
-      "<br>" + status + mailto + "</div>";
+      "<br>" + status + noteBox + mailto + "</div>";
   }).join("");
 }
 window.markSent = function (emp) {
@@ -1966,6 +1976,32 @@ window.markSent = function (emp) {
   renderEmailList();
   $("emailStatus").innerHTML = '<span class="ok">Marked as sent for ' + esc(emp) + ' (mailto — you sent it from your email app).</span>';
 };
+// Re-email ONE employee's paystub, with Krystal's message at the top
+// (2026-12-22: Ramona's updated stub after her mileage was added). Works
+// whether or not that period was already sent — that is the point.
+window.emailOnePaystub = function (idx) {
+  var list = runsForPeriod();
+  var r = list[idx];
+  if (!r) return;
+  var email = employeeEmail(r.emp);
+  if (!email) { $("emailStatus").textContent = r.emp + " has no email on file — add it in the manager app \u2192 Employees first."; return; }
+  var noteEl = $("emailNote-" + idx);
+  var note = noteEl ? noteEl.value : (emailNotes[r.emp + "|" + r.ppStart + "|" + r.ppEnd] || "");
+  var text = paystubEmailText(r, note);
+  if (!BACKEND_ENABLED) {
+    var subject = "Your Raven & Roses paystub — " + r.ppStart + " to " + r.ppEnd;
+    window.location.href = "mailto:" + encodeURIComponent(email) + "?subject=" + encodeURIComponent(subject) + "&body=" + encodeURIComponent(text);
+    $("emailStatus").innerHTML = "Opened a pre-filled email to " + esc(r.emp) + " — send it, then tap Mark as sent.";
+    return;
+  }
+  backendPost({ action: "emailPaystubs", periodStart: r.ppStart, periodEnd: r.ppEnd, payDate: r.payDate,
+    stubs: [{ employee: r.emp, email: email, text: text }] });
+  paystubSends = paystubSends.filter(function (x) { return !(x.employee === r.emp && x.periodStart === r.ppStart && x.periodEnd === r.ppEnd); });
+  paystubSends.push({ periodStart: r.ppStart, periodEnd: r.ppEnd, payDate: r.payDate, employee: r.emp, email: email, sentAt: new Date().toISOString(), via: "backend — re-sent with message" });
+  saveLocals();
+  renderEmailList();
+  $("emailStatus").innerHTML = '<span class="ok">Re-emailed ' + esc(r.emp) + "'s updated paystub" + (String(note || "").trim() ? " with your message" : "") + " to " + esc(email) + ".</span>";
+};
 $("emailSendBtn").onclick = function () {
   var start = $("ppStart").value, end = $("ppEnd").value;
   var list = runsForPeriod();
@@ -1977,7 +2013,7 @@ $("emailSendBtn").onclick = function () {
     if (!email) { skipped.push(r.emp + " — no email on file, skipped"); return; }
     var sent = sendRecordFor(r.emp, start, end);
     if (sent && !allowResend) { skipped.push(r.emp + " — already sent on " + String(sent.sentAt || "").slice(0, 10) + ", skipped (tick Re-send to send again)"); return; }
-    stubs.push({ employee: r.emp, email: email, text: paystubText(r) });
+    stubs.push({ employee: r.emp, email: email, text: paystubEmailText(r, emailNotes[r.emp + "|" + r.ppStart + "|" + r.ppEnd] || "") });
   });
   if (!BACKEND_ENABLED) {
     $("emailStatus").innerHTML = "Backend not connected — tap <strong>Send by email</strong> next to each employee below, then <strong>Mark as sent</strong> after you send it." + (skipped.length ? "<br>Skipped: " + skipped.map(esc).join("; ") + "." : "");
