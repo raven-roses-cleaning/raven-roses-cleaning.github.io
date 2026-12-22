@@ -1100,13 +1100,14 @@ function renderTimecard() {
     html = "<p class='small'>No submitted hours for " + esc(emp) + " in " + esc(start) + " to " + esc(end) + " yet.</p>";
     htmlPlain = html;
   } else {
-    var regH = 0, trnH = 0, body = "", bodyPlain = "";
+    var regH = 0, trnH = 0, moH = 0, body = "", bodyPlain = "";
     rows.forEach(function (e) {
       var h = e.hours || 0;
       var isTrn = entryIsTraining(e); // scheduled shift kind, not the clock-in flag
-      if (isTrn) trnH += h; else regH += h;
+      var isMo = !isTrn && entryIsMoveInOut(e);
+      if (isTrn) trnH += h; else if (isMo) moH += h; else regH += h;
       var cells = "<td>" + esc(fmtDay(e.date)) + "</td><td>" + esc(e.job || "") + "</td><td>" + esc(fmtClock(e.in)) + "</td><td>" + esc(fmtClock(e.out)) + "</td>";
-      var typeCell = "<td>" + (isTrn ? "Training" : "Regular") + "</td>";
+      var typeCell = "<td>" + (isTrn ? "Training" : (isMo ? "Move-in/out" : "Regular")) + "</td>";
       // Hours are editable right here (Krystal, 2026-12-10): tap the
       // number to correct a wrong clock-in — the pay run follows the
       // corrected hours. Corrected rows are shaded so she can see what
@@ -1116,8 +1117,12 @@ function renderTimecard() {
       body += "<tr>" + cells + "<td style='text-align:right'><input type='number' min='0' step='0.01' value='" + h.toFixed(2) + "' data-hkey='" + esc(entryMergeKey(e)) + "' onchange='setEntryHours(this.dataset.hkey, this.value)' style='" + inputStyle + "'" + (e.adjusted ? " title='Hours corrected by Krystal'" : "") + "></td>" + typeCell + "</tr>";
       bodyPlain += "<tr>" + cells + "<td style='text-align:right'>" + h.toFixed(2) + "</td>" + typeCell + "</tr>";
     });
-    var tot = regH + trnH;
-    var splitTxt = (regH ? regH.toFixed(2) + " regular" : "") + (regH && trnH ? " + " : "") + (trnH ? trnH.toFixed(2) + " training" : "");
+    var tot = regH + trnH + moH;
+    var splitParts = [];
+    if (regH) splitParts.push(regH.toFixed(2) + " regular");
+    if (moH) splitParts.push(moH.toFixed(2) + " move-in/out");
+    if (trnH) splitParts.push(trnH.toFixed(2) + " training");
+    var splitTxt = splitParts.join(" + ");
     // Paid hours (Krystal, 2026-12-10): the paystub is based on the hours
     // in the form, which she may have adjusted (a few minutes short of 3
     // hours pays the full 3). When those paid hours differ from the raw
@@ -1125,12 +1130,17 @@ function renderTimecard() {
     // pay — e.g. submitted 4.89, paid 5.00 regular. Only shown when they
     // differ, so a straight pull shows no extra line.
     function paidNum(v) { var n = parseFloat(v); return isNaN(n) ? 0 : n; }
-    var paidReg = paidNum($("hours").value) + paidNum($("ot15").value) + paidNum($("ot20").value) + paidNum($("moHours").value) + paidNum($("moOt15").value) + paidNum($("moOt20").value);
+    var paidReg = paidNum($("hours").value) + paidNum($("ot15").value) + paidNum($("ot20").value);
+    var paidMo = paidNum($("moHours").value) + paidNum($("moOt15").value) + paidNum($("moOt20").value);
     var paidTrn = paidNum($("trainHours").value);
-    var paidTot = paidReg + paidTrn;
+    var paidTot = paidReg + paidMo + paidTrn;
     var paidRow = "";
     if (paidTot > 0 && Math.abs(paidTot - tot) > 0.005) {
-      var paidSplit = (paidReg ? paidReg.toFixed(2) + " regular" : "") + (paidReg && paidTrn ? " + " : "") + (paidTrn ? paidTrn.toFixed(2) + " training" : "");
+      var paidParts = [];
+      if (paidReg) paidParts.push(paidReg.toFixed(2) + " regular");
+      if (paidMo) paidParts.push(paidMo.toFixed(2) + " move-in/out");
+      if (paidTrn) paidParts.push(paidTrn.toFixed(2) + " training");
+      var paidSplit = paidParts.join(" + ");
       paidRow = "<tr><td colspan='4'><strong>Paid hours</strong></td><td style='text-align:right'><strong>" + paidTot.toFixed(2) + "</strong></td><td><strong>" + paidSplit + "</strong></td></tr>";
     }
     html = "<table><thead><tr><th>Date</th><th>Job</th><th>In</th><th>Out</th><th style='text-align:right'>Hours</th><th>Type</th></tr></thead><tbody>" + body + "</tbody><tfoot><tr><td colspan='4'><strong>Total submitted</strong></td><td style='text-align:right'><strong>" + tot.toFixed(2) + "</strong></td><td><strong>" + splitTxt + "</strong></td></tr>" + paidRow + "</tfoot></table>";
