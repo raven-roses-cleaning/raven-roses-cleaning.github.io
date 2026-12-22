@@ -269,7 +269,7 @@
 <pre id="remit">Calculate a pay run above to see the remittance breakdown here.</pre>
 <p class="small">To actually remit: pay via CRA My Business Account or your bank as “CRA Payroll (PD7A)” using your 15-digit payroll (RP) account number. Regular / new remitters are normally due the <strong>15th of the following month</strong> — confirm your remitter type with CRA, because accelerated schedules apply at higher withholding levels. Your payroll account (RP0001) is open and active — verified Nov 11, 2026 — so remittances can go to it. This app does not pay CRA for you.</p>
 
-<button id="saveRunBtn">Save this pay run (updates year-to-date list below)</button>
+<button id="saveRunBtn">Save this pay run (replaces the saved run for the same employee + period)</button>
 
 </section>
 
@@ -1840,10 +1840,30 @@ function renderRuns(){
   $("runs").innerHTML = runs.map((r,i) => "<div class='card'><strong>" + esc(r.emp) + "</strong> — " + (r.ppStart||"?") + " to " + (r.ppEnd||"?") + ", pay date " + (r.payDate||"?") + "<br>Gross " + money(r.gross) + " | CPP " + money(r.cpp) + " | CPP2 " + money(r.cpp2) + " | EI " + money(r.ei) + " | Tax " + money(r.incomeTax) + " | Net " + money(r.net) + " | Remit " + money(r.remitTotal) + "<br><button class='secondary smallbtn' onclick='viewRun(" + i + ")'>View paystub</button></div>").join("") +
     "<h3>Monthly remittance totals (for PD7A / CRA payment)</h3>" + Object.keys(byMonth).sort().map(m => { const b = byMonth[m]; return "<div class='card'><strong>" + m + "</strong> — " + b.runs + " run(s), gross " + money(b.gross) + ", net " + money(b.net) + "<br>Remit total " + money(b.remit) + " (tax " + money(b.tax) + " + employee CPP " + money(b.cpp) + " + CPP2 " + money(b.cpp2) + " + EI " + money(b.ei) + " + employer CPP " + money(b.empCpp) + " + employer EI " + money(b.empEi) + ")<br>Due (regular): 15th of the month after " + m + "</div>"; }).join("");
 }
+function findSavedRunIndex(emp, ppStart, ppEnd, payDate) {
+  for (var i = 0; i < runs.length; i++) {
+    var r = runs[i];
+    if (samePerson(r.emp, emp) && r.ppStart === ppStart && r.ppEnd === ppEnd && r.payDate === payDate) return i;
+  }
+  return -1;
+}
 $("saveRunBtn").onclick = () => {
+  // Re-saving the same employee + period + pay date REPLACES the saved run
+  // (Krystal, 2026-12-22: Ramona's run was saved before her mileage was
+  // added). YTD fields are first put back to what they were before the old
+  // run, so the replacement does not double-count in year-to-date.
+  const replaceIdx = findSavedRunIndex(currentEmployee(), $("ppStart").value, $("ppEnd").value, $("payDate").value);
+  if (replaceIdx >= 0) {
+    const old = runs[replaceIdx];
+    $("ytdGross").value = Math.max(0, (old.ytdGrossAfter || 0) - (old.gross || 0)).toFixed(2);
+    $("ytdCpp").value = Math.max(0, (old.ytdCppAfter || 0) - (old.cpp || 0)).toFixed(2);
+    $("ytdCpp2").value = Math.max(0, (old.ytdCpp2After || 0) - (old.cpp2 || 0)).toFixed(2);
+    $("ytdEi").value = Math.max(0, (old.ytdEiAfter || 0) - (old.ei || 0)).toFixed(2);
+    $("ytdTax").value = Math.max(0, (old.ytdTaxAfter || 0) - (old.incomeTax || 0)).toFixed(2);
+  }
   const c = calculate();
   if (!c) return;
-  runs.push(c);
+  if (replaceIdx >= 0) runs[replaceIdx] = c; else runs.push(c);
   localStorage.setItem(KEY, JSON.stringify(runs));
   $("ytdGross").value = c.ytdGrossAfter.toFixed(2);
   $("ytdCpp").value = c.ytdCppAfter.toFixed(2);
@@ -1854,6 +1874,7 @@ $("saveRunBtn").onclick = () => {
   renderEmailList();
   renderCraReport();
   renderWhatsDue();
+  if (replaceIdx >= 0) $("calcStatus").innerHTML += ' <span class="ok">Saved run for ' + esc(c.emp) + ' (' + esc(c.ppStart) + ' to ' + esc(c.ppEnd) + ') replaced — print this updated paystub.</span>';
 };
 $("exportRunsBtn").onclick = () => {
   const head = "employee,pay_period_start,pay_period_end,pay_date,hours,rate,gross,cpp,cpp2,ei,federal_tax,bc_tax,income_tax,net,employer_cpp,employer_ei,remit_total";
