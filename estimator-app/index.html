@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Raven Estimator">
+<meta name="theme-color" content="#f7f1e3">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@400&family=EB+Garamond:ital,wght@0,400;1,400&display=swap" rel="stylesheet">
+<title>Raven &amp; Roses — Estimator (Krystal only)</title>
+<style>
+  *{font-weight:400 !important;box-sizing:border-box}
+  body{font-family:"EB Garamond",Georgia,serif;max-width:820px;margin:0 auto;padding:16px;line-height:1.5;background:#f7f1e3;color:#221f1a;font-size:18px}
+  h1,h2,h3{font-family:"Cinzel Decorative",serif;color:#7a5c14;letter-spacing:.03em}
+  h1{font-size:1.35rem;border-bottom:1px solid #d4af37;padding-bottom:.3em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  h2{font-size:1.1rem;margin-top:1.4em;border-bottom:1px solid #e3d3a8;padding-bottom:.2em}
+  label{display:block;margin:.6em 0 .2em;color:#221f1a}
+  input,select,button,textarea{font-family:inherit;font-size:1rem;padding:.6em;width:100%;background:#fffdf7;border:1px solid #c9a86a;border-radius:8px;color:#221f1a}
+  button{margin:.4em 0;background:#1d1d23;color:#f5d76e;border:1px solid #d4af37;cursor:pointer}
+  button.secondary{background:#f3e9c8;color:#221f1a;border:1px solid #b58900}
+  button:disabled{opacity:.5}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  @media(max-width:560px){.row{grid-template-columns:1fr 1fr}}
+  .card{border:1px solid #c9a86a;border-radius:12px;padding:14px;margin:12px 0;background:rgba(255,253,247,.96)}
+  .small{font-size:.9rem}.warn{color:#b00020}.ok{color:#1a7a2e}
+  .tabs{display:flex;gap:8px;flex-wrap:wrap}.tabs button{width:auto;padding:.5em 1em}
+  .tabs button.active{background:#7a5c14;color:#fffdf7}
+  .price{font-size:1.5rem;color:#7a5c14}
+  table{width:100%;border-collapse:collapse}td{padding:.35em;border-bottom:1px solid #e8dcbb}
+  #loginOverlay{position:fixed;inset:0;background:#f7f1e3;z-index:9999;padding:24px;overflow:auto}
+  #loginOverlay .login-box{max-width:420px;margin:8vh auto 0;border:1px solid #b58900;border-radius:16px;padding:24px;background:#fffdf7;box-shadow:0 0 0 4px rgba(212,175,55,.2)}
+  .login-sub{font-family:"Cinzel Decorative",serif;text-align:center;letter-spacing:.06em;color:#7a5c14}
+  .login-divider{display:flex;align-items:center;gap:10px;color:#b58900;margin:6px 0 10px}
+  .login-divider::before,.login-divider::after{content:"";flex:1;height:1px;background:#d4af37}
+  @media print{button,.noprint,#loginOverlay{display:none !important}body{background:#fff}}
+</style>
+</head>
+<body>
+<div id="loginOverlay">
+  <div class="login-box">
+    <h1 style="text-align:center;border:0">Raven &amp; Roses</h1>
+    <div class="login-divider">✦</div>
+    <p class="login-sub">Estimator — Sign in</p>
+    <p class="small">Krystal only — do not give this app to an employee. Quotes, internal rates and leeway live here. It never shows in the employee app.</p>
+    <p id="loginBackendNote" class="small"></p>
+    <label for="loginCode">Manager code</label>
+    <input id="loginCode" type="password" inputmode="numeric" autocomplete="off" placeholder="Your manager code">
+    <button id="loginBtn">Sign in as Krystal</button>
+    <p id="loginError" class="small warn"></p>
+  </div>
+</div>
+
+<div id="appContent" style="display:none">
+<h1>Raven &amp; Roses Cleaning Co.</h1>
+<p class="small">Raven &amp; Roses — Estimator (Krystal only) · Apartment building walkthroughs · Licensed, Insured and WCB</p>
+<p id="backendBanner" class="small"></p>
+<button id="signOutBtn" class="secondary" style="width:auto;padding:.4em 1em">Sign out</button>
+<div class="tabs noprint">
+  <button data-tab="walk" class="active">Walkthrough</button>
+  <button data-tab="saved">Saved quotes</button>
+  <button data-tab="moveout">Move-outs</button>
+</div>
+
+<section id="tab-walk">
+<h2>Building</h2>
+<div class="card">
+<label>Building name<input id="buildingName"></label>
+<label>Building address<input id="buildingAddress"></label>
+<div class="row"><label>Management company<input id="company"></label>
+<label>Billing contact<input id="contact"></label></div>
+<label>Billing email<input id="contactEmail" type="email"></label>
+<div class="row"><label>Quote date<input id="quoteDate" type="date"></label>
+<label>Status<select id="status">
+<option value="draft">Draft</option><option value="quoted">Quoted</option>
+<option value="approved">Approved</option><option value="paperwork_signed">Paperwork signed</option>
+<option value="active">Active billing</option><option value="ended">Ended</option></select></label></div>
+<div class="row"><label>Approval date<input id="approvalDate" type="date"></label>
+<label>Paperwork signed date<input id="signedDate" type="date"></label></div>
+<label>Start date<input id="startDate" type="date"></label>
+</div>
+
+<h2>Walkthrough</h2>
+<div class="card">
+<div class="row">
+<label>Floors<input id="floors" type="number" min="1" value="3"></label>
+<label>Hallway length per floor (metres)<input id="hallwayMetres" type="number" min="0" value="40"></label>
+<label>Stairwells<input id="stairwells" type="number" min="0" value="2"></label>
+<label>Elevators<input id="elevators" type="number" min="0" value="1"></label>
+<label>Lobby / entrance glass (0 none, 1 some, 2 lots)<input id="lobbyGlass" type="number" min="0" max="2" value="1"></label>
+<label>Mail room (0/1)<input id="mailRoom" type="number" min="0" max="1" value="1"></label>
+<label>Laundry rooms<input id="laundry" type="number" min="0" value="1"></label>
+<label>Amenity rooms<input id="amenity" type="number" min="0" value="0"></label>
+<label>Common washrooms<input id="washrooms" type="number" min="0" value="1"></label>
+<label>Garbage / recycling room (0/1)<input id="garbageRoom" type="number" min="0" max="1" value="1"></label>
+</div>
+<label>Condition<select id="condition"><option value="light">Light</option>
+<option value="standard" selected>Standard</option><option value="heavy">Heavy</option></select></label>
+<label>Frequency<select id="frequency">
+<option value="weekly">Weekly</option><option value="twice_weekly">Twice weekly</option>
+<option value="biweekly">Bi-weekly</option><option value="monthly">Monthly</option></select></label>
+<label>Notes<textarea id="notes" rows="3"></textarea></label>
+</div>
+
+<h2>Just for you — internal estimate</h2>
+<div class="card">
+<div class="row">
+<label>Internal rate ($/hour per cleaner)<input id="internalRate" type="number" min="0" step="1" value="55"></label>
+<label>Leeway (%)<input id="leeway" type="number" min="0" step="1" value="15"></label>
+</div>
+<p id="internalMath" class="small"></p>
+<p class="small">The client never sees hours, rate, or leeway — only the flat price below.</p>
+</div>
+
+<h2>Client flat price</h2>
+<div class="card" id="clientPrice"></div>
+<p id="saveMsg" class="small"></p>
+<button id="saveBtn">Save quote</button>
+<button id="newBtn" class="secondary">New quote</button>
+<button id="finalBtn" class="secondary">Final Quote Record</button>
+<button id="emailBtn" class="secondary">Email quote</button>
+<button id="copyBtn" class="secondary">Copy email text</button>
+<div id="finalDoc"></div>
+</section>
+
+<section id="tab-saved" style="display:none">
+<h2>Saved quotes</h2>
+<div id="savedList"></div>
+<button id="refreshBtn" class="secondary">Refresh from backend</button>
+</section>
+
+<section id="tab-moveout" style="display:none">
+<h2>Move-in / move-out calculator</h2>
+<div class="card">
+<p>$60/hour per cleaner + GST · 5-hour minimum per cleaner · unit must be empty</p>
+<div class="row">
+<label>Cleaners<input id="moCleaners" type="number" min="1" value="2"></label>
+<label>Estimated hours per cleaner<input id="moHours" type="number" min="0" step="0.5" value="5"></label>
+</div>
+<p id="moResult" class="price"></p>
+</div>
+</section>
+</div>
+
+<script>
+// ============================================================================
+// BACKEND — same shared Apps Script backend as payroll/employee/manager apps.
+// Reads JSONP (doGet + callback=), writes fetch mode:'no-cors'.
+// VERIFY this /exec URL matches the current deployment before going live —
+// copied from the payroll app local copy (Nov 2026).
+// ============================================================================
+const BACKEND_URL = "https://script.google.com/macros/s/AKfycbxTCdlfxqp-_OhGlyddK5ySbQ1eOtxjBnebzXYfte3Jb9NRMJXjFJm_xMxAbIaYdcFieg/exec";
+const BACKEND_ENABLED = BACKEND_URL !== "";
+const SESSION_KEY = "ravenEstimatorSessionV1";
+let mgrSession = null;
+let quotes = [];
+let currentId = null;
+function $(id){return document.getElementById(id);}
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+function money(n){return "$"+Number(n||0).toFixed(2);}
+
+// === LOGIC-START (pure, node-tested) ===
+var GST_RATE = 0.05;
+var VISITS_PER_MONTH = { weekly: 52/12, twice_weekly: 104/12, biweekly: 26/12, monthly: 1 };
+function estimateHours(w){
+  var mins = 20; // lobby/entrance base
+  mins += (w.floors||0) * (18 + (w.hallwayMetres||0) * 0.35);
+  mins += (w.stairwells||0) * 10;
+  mins += (w.elevators||0) * 8;
+  mins += (w.lobbyGlass||0) * 12;
+  mins += (w.mailRoom||0) * 8;
+  mins += (w.laundry||0) * 15;
+  mins += (w.amenity||0) * 20;
+  mins += (w.washrooms||0) * 15;
+  mins += (w.garbageRoom||0) * 15;
+  var mult = w.condition==="heavy" ? 1.35 : (w.condition==="light" ? 1.0 : 1.15);
+  return Math.round((mins*mult/60)*100)/100;
+}
+function roundFlat(n){ return Math.round(n/5)*5; }
+function priceFromHours(hours, ratePerCleaner, leewayPercent, frequency){
+  var raw = hours * ratePerCleaner * (1 + leewayPercent/100);
+  var perVisit = roundFlat(raw);
+  var visits = VISITS_PER_MONTH[frequency] || VISITS_PER_MONTH.weekly;
+  var monthly = roundFlat(perVisit * visits);
+  return { raw: Math.round(raw*100)/100, flatPerVisit: perVisit, flatMonthly: monthly,
+    biweekly: Math.round(monthly/2*100)/100,
+    gstPerVisit: Math.round(perVisit*GST_RATE*100)/100,
+    gstMonthly: Math.round(monthly*GST_RATE*100)/100,
+    totalPerVisit: Math.round(perVisit*(1+GST_RATE)*100)/100,
+    totalMonthly: Math.round(monthly*(1+GST_RATE)*100)/100 };
+}
+function moveOutPrice(cleaners, hoursPerCleaner){
+  var billed = Math.max(hoursPerCleaner||0, 5);
+  var subtotal = cleaners * billed * 60;
+  return { billedHoursPerCleaner: billed, subtotal: subtotal,
+    gst: Math.round(subtotal*GST_RATE*100)/100,
+    total: Math.round(subtotal*(1+GST_RATE)*100)/100 };
+}
+function missingForSigned(q){
+  var missing = [];
+  if(!q.buildingName) missing.push("the building name");
+  if(!q.contactEmail) missing.push("the billing email");
+  if(!(q.flatPerVisit>0)) missing.push("the flat price");
+  if(!q.frequency) missing.push("the frequency");
+  if(!q.startDate) missing.push("the start date");
+  if(!q.signedDate) missing.push("the paperwork signed date");
+  return missing;
+}
+function canSetStatus(q, status){
+  if(status==="paperwork_signed" || status==="active"){
+    var m = missingForSigned(q);
+    if(m.length) return { ok:false, error:"Before this can be marked paperwork signed, it still needs: "+m.join(", ")+"." };
+  }
+  return { ok:true };
+}
+// === LOGIC-END ===
+
+function backendJsonp(action, params){
+  return new Promise(function(resolve){
+    if(!BACKEND_ENABLED){ resolve({ok:false,error:"Backend not connected"}); return; }
+    var cb="ravenCb"+Date.now()+Math.floor(Math.random()*10000);
+    var q=Object.keys(params||{}).map(function(k){return encodeURIComponent(k)+"="+encodeURIComponent(params[k]);}).join("&");
+    var s=document.createElement("script"); var done=false;
+    window[cb]=function(d){ if(done)return; done=true; delete window[cb]; s.remove(); resolve(d||{ok:false,error:"Empty reply from backend"}); };
+    s.onerror=function(){ if(done)return; done=true; delete window[cb]; s.remove(); resolve({ok:false,error:"Could not reach the backend"}); };
+    s.src=BACKEND_URL+"?action="+encodeURIComponent(action)+"&callback="+cb+(q?"&"+q:"");
+    document.body.appendChild(s);
+    setTimeout(function(){ if(!done){done=true; try{delete window[cb];}catch(e){} s.remove(); resolve({ok:false,error:"Backend timed out"});} },20000);
+  });
+}
+function backendPost(payload){
+  if(!BACKEND_ENABLED || !mgrSession || !mgrSession.token) return Promise.resolve(false);
+  return fetch(BACKEND_URL,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain"},
+    body:JSON.stringify(Object.assign({name:mgrSession.name,token:mgrSession.token},payload))})
+    .then(function(){return true;}).catch(function(){return false;});
+}
+// SIGN-IN LOCKOUT — same as payroll (2026-11-15): 5 wrong codes locks 15 min
+// on this device; correct sign-in clears; connection problems do not count.
+var LOGIN_LOCK_KEY="ravenEstimatorLoginLockV1", LOGIN_MAX_TRIES=5, LOGIN_LOCK_MS=15*60*1000;
+function loginLockRead(){ try{return JSON.parse(localStorage.getItem(LOGIN_LOCK_KEY)||"null")||{fails:0,lockedUntil:0};}catch(e){return{fails:0,lockedUntil:0};} }
+function loginLockSave(s){ try{localStorage.setItem(LOGIN_LOCK_KEY,JSON.stringify(s));}catch(e){} }
+function loginFail(){ var s=loginLockRead(); s.fails=(s.fails||0)+1;
+  if(s.fails>=LOGIN_MAX_TRIES){s.lockedUntil=Date.now()+LOGIN_LOCK_MS;s.fails=0;} loginLockSave(s); return s; }
+function loginClear(){ loginLockSave({fails:0,lockedUntil:0}); }
+function loginIsCodeError(d){ if(!d)return false; var e=d.error||"";
+  return e!=="Backend not connected"&&e!=="Could not reach the backend"&&e!=="Backend timed out"&&e!=="Empty reply from backend"; }
+function loginLockApply(){
+  var s=loginLockRead(); var locked=!!(s.lockedUntil&&Date.now()<s.lockedUntil);
+  $("loginBtn").disabled=locked;
+  if(locked){ var mins=Math.ceil((s.lockedUntil-Date.now())/60000);
+    $("loginError").textContent="Too many wrong codes. Sign-in is locked on this device for "+mins+(mins===1?" minute":" minutes")+". If it was an accident, contact Krystal — she can unlock it early.";
+    setTimeout(loginLockApply,Math.min(Math.max(s.lockedUntil-Date.now(),1000),LOGIN_LOCK_MS)+1000);
+  } else if($("loginError").textContent.indexOf("Too many wrong codes")===0){ $("loginError").textContent=""; }
+  return locked;
+}
+function showLogin(){ $("loginOverlay").style.display="block"; $("appContent").style.display="none";
+  $("loginBackendNote").textContent=BACKEND_ENABLED?"Connected to the shared backend — your manager code is checked with the backend.":"Not connected to the shared backend yet.";
+  loginLockApply(); }
+function hideLogin(){ $("loginOverlay").style.display="none"; $("appContent").style.display="block";
+  $("backendBanner").textContent="Connected to the shared backend — signed in as Krystal. Quotes save to the Raven Employee System Sheet (BuildingQuotes)."; }
+$("loginBtn").onclick=function(){
+  if(loginLockApply())return;
+  var code=$("loginCode").value;
+  if(!code){$("loginError").textContent="Enter your manager code.";return;}
+  $("loginError").textContent="Checking…";
+  backendJsonp("login",{name:"Krystal McGee",code:code,app:"estimator"}).then(function(d){
+    if(d&&d.ok&&d.role==="Manager"){
+      loginClear(); mgrSession={name:"Krystal McGee",token:d.token,role:"Manager"};
+      sessionStorage.setItem(SESSION_KEY,JSON.stringify(mgrSession));
+      $("loginCode").value=""; hideLogin(); refreshQuotes();
+    } else if(d&&d.error==="locked"){
+      var ls=loginLockRead(); ls.lockedUntil=d.lockedUntil||(Date.now()+LOGIN_LOCK_MS); ls.fails=0;
+      loginLockSave(ls); loginLockApply();
+    } else if(loginIsCodeError(d)){
+      var s=loginFail();
+      if(!loginLockApply()){ var left=LOGIN_MAX_TRIES-(s.fails||0);
+        $("loginError").textContent=((d&&d.error)||"Could not sign in. Check your manager code and try again.")+" ("+left+(left===1?" try":" tries")+" left before sign-in locks for 15 minutes.)"; }
+    } else { $("loginError").textContent=(d&&d.error)||"Could not sign in. Check your manager code and try again."; }
+  });
+};
+$("loginCode").addEventListener("keydown",function(e){if(e.key==="Enter")$("loginBtn").click();});
+$("signOutBtn").onclick=function(){ mgrSession=null; try{sessionStorage.removeItem(SESSION_KEY);}catch(e){} location.reload(); };
+
+function num(id){ return Number($(id).value||0); }
+function walkInputs(){ return { floors:num("floors"), hallwayMetres:num("hallwayMetres"),
+  stairwells:num("stairwells"), elevators:num("elevators"), lobbyGlass:num("lobbyGlass"),
+  mailRoom:num("mailRoom"), laundry:num("laundry"), amenity:num("amenity"),
+  washrooms:num("washrooms"), garbageRoom:num("garbageRoom"), condition:$("condition").value }; }
+function currentQuote(){
+  var hours=estimateHours(walkInputs());
+  var p=priceFromHours(hours,num("internalRate"),num("leeway"),$("frequency").value);
+  return { id:currentId, buildingName:$("buildingName").value.trim(),
+    buildingAddress:$("buildingAddress").value.trim(), company:$("company").value.trim(),
+    contact:$("contact").value.trim(), contactEmail:$("contactEmail").value.trim(),
+    quoteDate:$("quoteDate").value, approvalDate:$("approvalDate").value,
+    signedDate:$("signedDate").value, startDate:$("startDate").value,
+    frequency:$("frequency").value, status:$("status").value, notes:$("notes").value,
+    flatPerVisit:p.flatPerVisit, flatMonthly:p.flatMonthly,
+    dataJson:JSON.stringify({walkthrough:walkInputs(),estimatedHoursPerVisit:hours,
+      internalRatePerCleaner:num("internalRate"),leewayPercent:num("leeway"),raw:p.raw}) };
+}
+function renderPrices(){
+  var q=currentQuote(); var d=JSON.parse(q.dataJson);
+  var p=priceFromHours(d.estimatedHoursPerVisit,num("internalRate"),num("leeway"),q.frequency);
+  $("internalMath").textContent=d.estimatedHoursPerVisit+" estimated cleaner-hours/visit × $"+num("internalRate")+
+    "/hour per cleaner + "+num("leeway")+"% leeway = "+money(p.raw)+" → rounded flat "+money(p.flatPerVisit)+"/visit.";
+  $("clientPrice").innerHTML="<p class='price'>"+money(p.flatPerVisit)+" flat per visit + GST</p>"+
+    "<p>"+money(p.flatMonthly)+" flat monthly + GST · Bi-weekly billing "+money(p.biweekly)+" + GST available</p>"+
+    "<p class='small'>Hallways and common areas, "+esc(q.frequency.replace("_"," "))+". Move-in/move-out units: $60/hour per cleaner + GST, 5-hour minimum per cleaner.</p>";
+  var mo=moveOutPrice(num("moCleaners"),num("moHours"));
+  $("moResult").textContent=money(mo.subtotal)+" + GST "+money(mo.gst)+" = "+money(mo.total);
+}
+document.querySelectorAll("input,select,textarea").forEach(function(el){ el.addEventListener("input",renderPrices); });
+document.querySelectorAll(".tabs button").forEach(function(b){ b.onclick=function(){
+  document.querySelectorAll(".tabs button").forEach(function(x){x.classList.remove("active");});
+  b.classList.add("active");
+  ["walk","saved","moveout"].forEach(function(t){ $("tab-"+t).style.display=(t===b.dataset.tab)?"block":"none"; });
+};});
+$("saveBtn").onclick=function(){
+  var q=currentQuote();
+  var check=canSetStatus(q,q.status);
+  if(!check.ok){ $("saveMsg").innerHTML="<span class='warn'>"+esc(check.error)+"</span>"; return; }
+  if(!q.buildingName){ $("saveMsg").innerHTML="<span class='warn'>Enter the building name first.</span>"; return; }
+  $("saveMsg").textContent="Saving…";
+  backendPost(Object.assign({action:"saveQuote"},q)).then(function(){
+    setTimeout(function(){ refreshQuotes().then(function(){
+      $("saveMsg").innerHTML="<span class='ok'>Saved. Check Saved quotes to confirm it landed in the Sheet.</span>"; }); },1500);
+  });
+};
+$("newBtn").onclick=function(){ currentId=null;
+  ["buildingName","buildingAddress","company","contact","contactEmail","approvalDate","signedDate","startDate","notes"]
+  .forEach(function(id){$(id).value="";}); $("status").value="draft"; $("finalDoc").innerHTML=""; renderPrices(); };
+function refreshQuotes(){
+  return backendJsonp("listQuotes",{name:mgrSession.name,token:mgrSession.token}).then(function(d){
+    if(d&&d.ok){ quotes=d.quotes||[]; renderSaved(); }
+    else { $("savedList").innerHTML="<p class='warn'>Could not load quotes: "+esc((d&&d.error)||"no reply")+
+      ". If this is the first use, the backend additions may not be deployed yet.</p>"; }
+  });
+}
+$("refreshBtn").onclick=refreshQuotes;
+var STATUS_LABEL={draft:"Draft",quoted:"Quoted",approved:"Approved",paperwork_signed:"Paperwork signed",active:"Active billing",ended:"Ended"};
+function renderSaved(){
+  if(!quotes.length){ $("savedList").innerHTML="<p>No saved quotes yet.</p>"; return; }
+  $("savedList").innerHTML=quotes.map(function(q){
+    var ready=(q.status==="paperwork_signed"||q.status==="active");
+    return "<div class='card'><p>"+esc(q.quoteId||"")+" — "+esc(q.buildingName)+"</p>"+
+    "<p class='small'>"+esc(q.company||"")+" · "+esc(STATUS_LABEL[q.status]||q.status)+" · "+
+    money(q.flatPerVisit)+" flat/visit + GST · "+money(q.flatMonthly)+" flat/month + GST</p>"+
+    "<p class='small "+(ready?"ok":"")+"'>"+(ready?"Ready for payroll and invoicing":"Not ready for payroll/invoicing — paperwork not signed")+"</p>"+
+    "<button class='secondary' onclick='openQuote("+q.id+")'>Open</button> "+
+    "<button class='secondary' onclick='deleteQuote("+q.id+")'>Delete</button></div>";
+  }).join("");
+}
+window.openQuote=function(id){
+  var q=quotes.filter(function(x){return x.id===id;})[0]; if(!q)return;
+  currentId=q.id;
+  ["buildingName","buildingAddress","company","contact","contactEmail","quoteDate","approvalDate","signedDate","startDate","notes"]
+  .forEach(function(f){ $(f).value=q[f]||""; });
+  $("frequency").value=q.frequency||"weekly"; $("status").value=q.status||"draft";
+  try{ var d=JSON.parse(q.dataJson||"{}"); var w=d.walkthrough||{};
+    ["floors","hallwayMetres","stairwells","elevators","lobbyGlass","mailRoom","laundry","amenity","washrooms","garbageRoom"]
+    .forEach(function(f){ if(w[f]!=null)$(f).value=w[f]; });
+    if(w.condition)$("condition").value=w.condition;
+    if(d.internalRatePerCleaner!=null)$("internalRate").value=d.internalRatePerCleaner;
+    if(d.leewayPercent!=null)$("leeway").value=d.leewayPercent;
+  }catch(e){}
+  document.querySelector("[data-tab='walk']").click(); renderPrices();
+};
+window.deleteQuote=function(id){
+  if(!confirm("Delete this quote? This cannot be undone."))return;
+  backendPost({action:"deleteQuote",id:id}).then(function(){ setTimeout(refreshQuotes,1500); });
+};
+function clientEmailText(q){
+  var p=priceFromHours(0,0,0,q.frequency); // placeholder replaced below
+  var perVisit=q.flatPerVisit, monthly=q.flatMonthly;
+  return "Hello "+(q.contact||"there")+",\n\nThank you for the walkthrough of "+q.buildingName+".\n\n"+
+  "Hallways and common areas ("+q.frequency.replace("_"," ")+"): "+money(perVisit)+" flat per visit + GST, "+
+  money(monthly)+" flat monthly + GST. Bi-weekly billing is available.\n"+
+  "Vacant unit move-in/move-out cleans: $60/hour per cleaner + GST, with a 5-hour minimum per cleaner. Unit must be empty.\n\n"+
+  "Licensed, Insured and WCB. Serving Nanaimo since February 2023.\n\n"+
+  "Krystal McGee, Owner\nRaven & Roses Cleaning Co.\n778-268-4183 · RavenRosesCleaning@gmail.com\nraven-roses-cleaning.github.io";
+}
+$("emailBtn").onclick=function(){ var q=currentQuote();
+  if(!q.contactEmail){ $("saveMsg").innerHTML="<span class='warn'>Enter the billing email first.</span>"; return; }
+  location.href="mailto:"+encodeURIComponent(q.contactEmail)+"?subject="+
+    encodeURIComponent("Raven & Roses Cleaning Co. — quote for "+q.buildingName)+
+    "&body="+encodeURIComponent(clientEmailText(q)); };
+$("copyBtn").onclick=function(){ var q=currentQuote();
+  if(navigator.clipboard) navigator.clipboard.writeText(clientEmailText(q)).then(function(){
+    $("saveMsg").innerHTML="<span class='ok'>Email text copied.</span>"; }); };
+$("finalBtn").onclick=function(){
+  var q=currentQuote(); var ready=(q.status==="paperwork_signed"||q.status==="active")&&!missingForSigned(q).length;
+  var gstM=Math.round(q.flatMonthly*0.05*100)/100;
+  $("finalDoc").innerHTML="<div class='card'><h2>Final Quote Record</h2>"+
+  "<p>"+(ready?"Ready for payroll and invoicing":"Not ready for payroll/invoicing — paperwork not signed, or fields missing")+"</p>"+
+  "<table>"+
+  "<tr><td>Building</td><td>"+esc(q.buildingName)+", "+esc(q.buildingAddress)+"</td></tr>"+
+  "<tr><td>Management company</td><td>"+esc(q.company)+"</td></tr>"+
+  "<tr><td>Billing contact</td><td>"+esc(q.contact)+" · "+esc(q.contactEmail)+"</td></tr>"+
+  "<tr><td>Status</td><td>"+esc(STATUS_LABEL[q.status]||q.status)+"</td></tr>"+
+  "<tr><td>Frequency</td><td>"+esc(q.frequency.replace("_"," "))+"</td></tr>"+
+  "<tr><td>Flat per visit</td><td>"+money(q.flatPerVisit)+" + GST</td></tr>"+
+  "<tr><td>Flat monthly</td><td>"+money(q.flatMonthly)+" + GST "+money(gstM)+" = "+money(q.flatMonthly+gstM)+"</td></tr>"+
+  "<tr><td>Bi-weekly billing</td><td>"+money(q.flatMonthly/2)+" + GST</td></tr>"+
+  "<tr><td>Move-outs</td><td>$60/hour per cleaner + GST, 5-hour minimum per cleaner</td></tr>"+
+  "<tr><td>Dates</td><td>Quote "+esc(q.quoteDate)+" · Approved "+esc(q.approvalDate)+" · Signed "+esc(q.signedDate)+" · Start "+esc(q.startDate)+"</td></tr>"+
+  "<tr><td>Notes</td><td>"+esc(q.notes)+"</td></tr></table>"+
+  "<p class='small'>Raven &amp; Roses Cleaning Co. · 778-268-4183 · RavenRosesCleaning@gmail.com · Licensed, Insured and WCB</p>"+
+  "<button class='secondary noprint' onclick='window.print()'>Print</button></div>";
+};
+(function init(){
+  $("quoteDate").value=new Date().toISOString().slice(0,10);
+  renderPrices();
+  try{ var saved=JSON.parse(sessionStorage.getItem(SESSION_KEY)||"null");
+    if(saved&&saved.token){ mgrSession=saved;
+      backendJsonp("listQuotes",{name:mgrSession.name,token:mgrSession.token}).then(function(d){
+        if(d&&d.ok){ hideLogin(); quotes=d.quotes||[]; renderSaved(); }
+        else if(d&&/not signed in|revoked/i.test(d.error||"")){ mgrSession=null;
+          try{sessionStorage.removeItem(SESSION_KEY);}catch(e){} showLogin(); }
+        else { hideLogin(); refreshQuotes(); }
+      }); return; }
+  }catch(e){}
+  showLogin();
+})();
+</script>
+</body>
+</html>
