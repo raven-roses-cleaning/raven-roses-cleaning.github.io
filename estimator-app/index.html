@@ -37,6 +37,56 @@
   .login-divider{display:flex;align-items:center;gap:10px;color:#b58900;margin:6px 0 10px}
   .login-divider::before,.login-divider::after{content:"";flex:1;height:1px;background:#d4af37}
   @media print{button,.noprint,#loginOverlay{display:none !important}body{background:#fff}}
+  /* ===== Client Quote (branded, matches proposal) ===== */
+  #clientQuote{display:none;margin:18px 0}
+  .cq{position:relative;background:linear-gradient(#fffdf8,#fff);border:1.1px solid #b99243;outline:1px solid #d8bd7d;outline-offset:-6px;padding:34px 40px 30px;color:#211c14;font-size:17px;line-height:1.45}
+  .cq .eyebrow{text-align:center;font-family:"Cinzel Decorative",serif;letter-spacing:.22em;font-size:11px;color:#7a5c14;text-transform:uppercase}
+  .cq h1{text-align:center;font-size:26px;letter-spacing:.035em;white-space:nowrap;border:0;padding:0;margin:8px 0 0}
+  .cq .slogan{text-align:center;font-style:italic;font-size:18px;color:#7a5c14;margin-top:2px}
+  .cq .orn{text-align:center;color:#b08d3e;letter-spacing:10px;font-size:11px;margin:8px 0}
+  .cq .subtitle{text-align:center;font-family:"Cinzel Decorative",serif;font-size:19px;letter-spacing:.04em;color:#7a5c14;line-height:1.35}
+  .cq .contact{text-align:center;font-size:15.5px;line-height:1.55;margin-top:8px}
+  .cq .trust{text-align:center;color:#7a5c14;font-size:15px;margin-top:4px}
+  .cq .fill{background:#faf6ec;border:.8px solid #c9a44e;padding:12px 20px;margin-top:16px}
+  .cq .fill div{margin:6px 0}
+  .cq .kicker{font-family:"Cinzel Decorative",serif;color:#b08d3e;letter-spacing:.24em;font-size:10px;text-transform:uppercase;margin:20px 0 4px}
+  .cq h2{font-size:19px;letter-spacing:.05em;border-bottom:.6px solid #c9a44e;padding-bottom:6px;margin:0 0 10px}
+  .cq h3{font-size:15px;letter-spacing:.04em;margin:0 0 4px}
+  .cq ul{margin:4px 0 8px;padding-left:22px;list-style:none}
+  .cq li{margin:2px 0;position:relative}
+  .cq li:before{content:"\2013";position:absolute;left:-16px;color:#b08d3e}
+  .cq table.price{break-inside:avoid;width:100%;border-collapse:collapse;font-size:15.5px;margin:4px 0 10px}
+  .cq .price th{font-family:"Cinzel Decorative",serif;color:#7a5c14;background:#f3ead2;text-align:left;padding:8px 11px;border:1px solid #c9b37a;font-size:13px}
+  .cq .price td{border:1px solid #c9b37a;padding:7px 12px;vertical-align:top}
+  .cq .price .amt{color:#7a5c14}
+  .cq .note{background:#faf6ec;border:.8px solid #c9a44e;padding:9px 18px;text-align:center;margin-top:12px}
+  .cq .terms{display:grid;grid-template-columns:1fr 1fr;gap:6px 26px;margin-top:4px}
+  .cq .terms .lead2{font-family:"Cinzel Decorative",serif;color:#7a5c14;font-size:13px;letter-spacing:.04em;display:block;margin-bottom:1px}
+  .cq .terms p{margin:0 0 8px;font-size:15px;line-height:1.38}
+  .cq .acceptbox{break-inside:avoid;background:#fdfaf3;border:.8px solid #c9a44e;padding:12px 20px;margin-top:14px;box-shadow:2px 2px 0 #f3ead2}
+  .cq .sigline{display:inline-block;border-bottom:1px dotted #7a5c14;min-width:250px;height:1em;vertical-align:bottom}
+  .cq .sigline.short{min-width:150px}
+  .cq .cqfoot{display:flex;justify-content:space-between;gap:12px;font-size:12.5px;color:#5b554b;border-top:.6px solid #c9a44e;padding-top:7px;margin-top:18px}
+  .cq .cqfoot span:first-child{white-space:nowrap}
+  @media(max-width:560px){.cq{padding:24px 20px}.cq h1{font-size:19px}.cq .terms{grid-template-columns:1fr}.cq .cqfoot{flex-direction:column}}
+  @page{size:Letter;margin:.45in}
+  @media print{
+    body.printing-quote{background:#fff;max-width:none;padding:0}
+    body.printing-quote #appContent>*{display:none !important}
+    body.printing-quote #tab-walk{display:block !important}
+    body.printing-quote #tab-walk>*{display:none !important}
+    body.printing-quote #clientQuote{display:block !important;margin:0}
+    body.printing-quote .cq{border:1.1px solid #b99243;padding:26px 34px 22px;font-size:12.6pt}
+    body.printing-quote .cq h1{font-size:21pt}
+    body.printing-quote .cq .subtitle{font-size:15pt}
+    body.printing-quote .cq h2{font-size:14.5pt}
+    body.printing-quote .cq .contact,body.printing-quote .cq .trust{font-size:11.5pt}
+    body.printing-quote .cq table.price{font-size:11.8pt}
+    body.printing-quote .cq .terms p{font-size:11.2pt}
+    body.printing-quote .cq .cqfoot{font-size:9.5pt}
+    .cq{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  }
+
 </style>
 </head>
 <body>
@@ -120,9 +170,11 @@
 <p id="saveMsg" class="small"></p>
 <button id="saveBtn">Save quote</button>
 <button id="newBtn" class="secondary">New quote</button>
+<button id="clientQuoteBtn">Client Quote — branded, ready to send</button>
 <button id="finalBtn" class="secondary">Final Quote Record</button>
 <button id="emailBtn" class="secondary">Email quote</button>
 <button id="copyBtn" class="secondary">Copy email text</button>
+<div id="clientQuote"></div>
 <div id="finalDoc"></div>
 </section>
 
@@ -373,12 +425,91 @@ window.deleteQuote=function(id){
   if(!confirm("Delete this quote? This cannot be undone."))return;
   backendPost({action:"deleteQuote",id:id}).then(function(){ setTimeout(refreshQuotes,1500); });
 };
+
+function freqLabel(f){return {weekly:"Weekly",twice_weekly:"Twice weekly",biweekly:"Bi-weekly",monthly:"Monthly"}[f]||f;}
+function fmtDate(iso){ if(!iso) return ""; var d=new Date(iso+"T12:00:00");
+  return d.toLocaleDateString("en-CA",{year:"numeric",month:"long",day:"numeric"}); }
+function scopeLines(q,w){
+  var lines=[];
+  lines.push(w.floors+(w.floors===1?" floor":" floors")+" of hallways, stairwells and landings — vacuumed and mopped");
+  lines.push("Spot-cleaning walls, baseboards and door frames");
+  lines.push("High-touch surfaces sanitized: light switches, handrails, intercom panels, door handles");
+  if(w.elevators>0||w.lobbyGlass>0) lines.push("Entrance glass, lobby doors"+(w.elevators>0?" and elevator interiors":"")+" — doors sanitized");
+  if(w.mailRoom>0) lines.push("Mailroom vacuumed and mopped");
+  var rooms=[];
+  if(w.laundry>0) rooms.push(w.laundry===1?"laundry room":w.laundry+" laundry rooms");
+  if(w.amenity>0) rooms.push(w.amenity===1?"amenity room":w.amenity+" amenity rooms");
+  if(w.washrooms>0) rooms.push(w.washrooms===1?"common washroom":w.washrooms+" common washrooms");
+  if(rooms.length) lines.push(rooms.join(", ").replace(/^./,function(c){return c.toUpperCase();})+" included in the walkthrough scope");
+  if(w.garbageRoom>0) lines.push("Garbage & recycling room — door handles sanitized (no hauling)");
+  return lines;
+}
+function clientQuoteHTML(q){
+  var w=JSON.parse(q.dataJson).walkthrough;
+  var saved=quotes.filter(function(x){return x.id===q.id;})[0];
+  var qid=saved&&saved.quoteId?saved.quoteId:(q.id?"RR-"+("0000"+q.id).slice(-4):"To be assigned on saving");
+  var gstV=Math.round(q.flatPerVisit*0.05*100)/100, gstM=Math.round(q.flatMonthly*0.05*100)/100;
+  var bi=Math.round(q.flatMonthly/2*100)/100, gstB=Math.round(bi*0.05*100)/100;
+  var scope=scopeLines(q,w).map(function(l){return "<li>"+esc(l)+"</li>";}).join("");
+  return "<div class='cq'>"+
+  "<div class='eyebrow'>Nanaimo, British Columbia</div>"+
+  "<h1>Raven &amp; Roses Cleaning Co.</h1>"+
+  "<div class='slogan'>Smart Cleaning. Beautiful Results.</div>"+
+  "<div class='orn'>&middot; &middot; &middot;</div>"+
+  "<div class='subtitle'>Cleaning Quote</div>"+
+  "<p class='contact'>Prepared by Krystal McGee, Owner<br>778-268-4183 &nbsp;|&nbsp; RavenRosesCleaning@gmail.com<br>raven-roses-cleaning.github.io &nbsp;|&nbsp; Facebook: RavenRosesCleaningCo</p>"+
+  "<p class='trust'>Licensed, Insured and WCB &nbsp;&middot;&nbsp; Serving Nanaimo since February 2023</p>"+
+  "<div class='fill'>"+
+  "<div>Prepared for: "+esc(q.company||q.buildingName)+"</div>"+
+  (q.contact?"<div>Attention: "+esc(q.contact)+"</div>":"")+
+  "<div>Building: "+esc(q.buildingName)+(q.buildingAddress?", "+esc(q.buildingAddress):"")+"</div>"+
+  "<div>Date: "+esc(fmtDate(q.quoteDate))+" &nbsp;&middot;&nbsp; Quote "+esc(qid)+" &nbsp;&middot;&nbsp; Valid for 60 days</div>"+
+  "</div>"+
+  "<div class='kicker'>What We Clean</div><h2>Scope of Services</h2>"+
+  "<p>Hallways and common areas, "+esc(freqLabel(q.frequency).toLowerCase())+", on a set schedule:</p><ul>"+scope+"</ul>"+
+  "<div class='kicker'>Clear, Written Pricing</div><h2>Pricing</h2>"+
+  "<p>All prices are plus GST. Hourly prices are per cleaner.</p>"+
+  "<table class='price'><tr><th>Service</th><th>Price</th><th>Details</th></tr>"+
+  "<tr><td>Hallways &amp; Common Areas</td><td class='amt'>"+money(q.flatPerVisit)+" flat per visit + GST</td>"+
+  "<td>"+money(q.flatMonthly)+" flat monthly + GST ("+money(q.flatMonthly+gstM)+" with GST). Billed monthly or bi-weekly — your choice. Bi-weekly: "+money(bi)+" + GST ("+money(bi+gstB)+" with GST). One predictable amount, not an hourly meter running.</td></tr>"+
+  "<tr><td>Move-In / Move-Out Cleans</td><td class='amt'>$60/hour per cleaner + GST</td>"+
+  "<td>Minimum 5-hour charge per cleaner ($300 + GST per cleaner) per unit. Billed for actual time beyond the minimum. Unit must be empty.</td></tr></table>"+
+  "<div class='kicker'>The Fine Print, In Plain Words</div><h2>Key Terms</h2>"+
+  "<div class='terms'>"+
+  "<div><p><span class='lead2'>Supplies Included</span>We bring our own eco-friendly general cleaning products, materials and equipment. Nothing for you to stock.</p>"+
+  "<p><span class='lead2'>Keys &amp; Access</span>Keys, fobs and codes are securely handled and never duplicated.</p>"+
+  "<p><span class='lead2'>Problems Reported</span>Photo documentation of any damage or maintenance issues discovered during a clean — sent to you, not discovered by the next tenant.</p></div>"+
+  "<div><p><span class='lead2'>If Anything Is Missed</span>Contact us within 24 hours and we will make it right.</p>"+
+  "<p><span class='lead2'>Rescheduling</span>24 hours' notice to reschedule a one-time clean.</p>"+
+  "<p><span class='lead2'>Ending the Agreement</span>Ongoing agreements may be ended by either party with 1 week's written notice.</p></div>"+
+  "</div>"+
+  "<div class='note'>Thank you for the walkthrough. Questions, or ready to set a schedule? Call Krystal at 778-268-4183.</div>"+
+  "<div class='acceptbox'><h3>Client Acceptance</h3>"+
+  "<div>Accepted by: <span class='sigline'></span> &nbsp; Date: <span class='sigline short'></span></div>"+
+  "<div>Signature: <span class='sigline'></span> &nbsp; Start date: <span class='sigline short'></span></div></div>"+
+  "<div class='cqfoot'><span>Raven &amp; Roses Cleaning Co. &middot; 778-268-4183 &middot; RavenRosesCleaning@gmail.com</span><span>Quote "+esc(qid)+"</span></div>"+
+  "</div>"+
+  "<button class='noprint' id='printQuoteBtn'>Print / Save as PDF</button>"+
+  "<button class='secondary noprint' id='hideQuoteBtn'>Hide client quote</button>";
+}
+$("clientQuoteBtn").onclick=function(){
+  var q=currentQuote();
+  if(!q.buildingName){ $("saveMsg").innerHTML="<span class='warn'>Enter the building name first.</span>"; return; }
+  $("clientQuote").innerHTML=clientQuoteHTML(q);
+  $("clientQuote").style.display="block";
+  $("printQuoteBtn").onclick=function(){ document.body.classList.add("printing-quote");
+    setTimeout(function(){ window.print(); setTimeout(function(){document.body.classList.remove("printing-quote");},500); },50); };
+  $("hideQuoteBtn").onclick=function(){ $("clientQuote").style.display="none"; $("clientQuote").innerHTML=""; };
+  $("clientQuote").scrollIntoView({behavior:"smooth"});
+};
+
 function clientEmailText(q){
   var p=priceFromHours(0,0,0,q.frequency); // placeholder replaced below
   var perVisit=q.flatPerVisit, monthly=q.flatMonthly;
-  return "Hello "+(q.contact||"there")+",\n\nThank you for the walkthrough of "+q.buildingName+".\n\n"+
+  return "Hello "+(q.contact||"there")+",\n\nThank you for the walkthrough of "+q.buildingName+
+  ". Attached is your branded quote, our property management proposal, and work examples of our cleaning.\n\n"+
   "Hallways and common areas ("+q.frequency.replace("_"," ")+"): "+money(perVisit)+" flat per visit + GST, "+
-  money(monthly)+" flat monthly + GST. Bi-weekly billing is available.\n"+
+  money(monthly)+" flat monthly + GST, billed monthly or bi-weekly — your choice. Quote valid for 60 days.\n"+
   "Vacant unit move-in/move-out cleans: $60/hour per cleaner + GST, with a 5-hour minimum per cleaner. Unit must be empty.\n\n"+
   "Licensed, Insured and WCB. Serving Nanaimo since February 2023.\n\n"+
   "Krystal McGee, Owner\nRaven & Roses Cleaning Co.\n778-268-4183 · RavenRosesCleaning@gmail.com\nraven-roses-cleaning.github.io";
