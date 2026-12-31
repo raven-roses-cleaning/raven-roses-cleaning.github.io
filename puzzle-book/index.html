@@ -107,6 +107,7 @@
   .sudoku button:nth-child(9n){border-right:none}
   .sudoku button:nth-child(n+73){border-bottom:none}
   .sudoku button.given{color:#221d12;font-weight:700;background:#f3ecd4}
+  .sudoku button:not(.given){color:#9a6b12}
   .sudoku button.hl{background:#f9efc9}
   .sudoku button.same{background:#eed688}
   .sudoku button.sel{background:#f5d76e;box-shadow:inset 0 0 0 2px #7c5f10}
@@ -123,7 +124,7 @@
   .xw{display:grid;gap:1px;border:3px solid #221d12;background:#221d12;
     margin:0 auto;max-width:480px}
   .xw .cell{position:relative;aspect-ratio:1/1;min-height:0;padding:0;border:1px solid #8a7d5a;border-radius:0;
-    background:#fff;color:#221d12;font-size:1.1rem;font-weight:700;text-transform:uppercase}
+    background:#fff;color:#9a6b12;font-size:1.1rem;font-weight:700;text-transform:uppercase}
   .xw .cell.blank{background:#221d12;border-color:#221d12;cursor:default}
   .xw .cell.sel{background:#f5d76e}
   .xw .cell.inword{background:#fbf3cf}
@@ -156,8 +157,8 @@
     background:#fff;color:#221d12;font-size:1.05rem;font-weight:700;
     touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
   .ws button.found{background:#d4af37;color:#221d12}
-  .ws button.inpick{background:#f9efc9}
-  .ws button.sel{background:#f5d76e;box-shadow:inset 0 0 0 2px #7c5f10}
+  .ws button.inpick{background:#f9efc9;color:#7a550e}
+  .ws button.sel{background:#f5d76e;color:#7a550e;box-shadow:inset 0 0 0 2px #7c5f10}
   /* Live readout of the letters being picked, so choosing a word is
      never a guess: it names the letters and what to do next. */
   .ws-pick{max-width:480px;margin:12px auto 0;padding:10px 12px;border:2px solid var(--gold);
@@ -183,7 +184,7 @@
     letter-spacing:.18em}
   .scramble-item.solved .scramble-word{color:var(--good)}
   .scramble-item input{font-family:inherit;font-size:1.05rem;padding:9px 10px;border:1px solid var(--btn-line);
-    border-radius:8px;background:var(--panel);color:var(--ink);width:100%;max-width:260px;
+    border-radius:8px;background:var(--panel);color:#e8b93e;font-weight:700;width:100%;max-width:260px;
     text-transform:uppercase}
   .scramble-item .hint{color:var(--ink-soft);font-size:.95rem;margin:2px 0 8px}
   /* Riddle */
@@ -196,7 +197,7 @@
   .riddle-guess label{margin-top:0;text-align:center}
   .riddle-guess .row{justify-content:center}
   .riddle-guess input{font-family:inherit;font-size:1.1rem;padding:10px 12px;border:1px solid var(--btn-line);
-    border-radius:8px;background:var(--panel);color:var(--ink);flex:1 1 200px;max-width:320px;text-align:center}
+    border-radius:8px;background:var(--panel);color:#e8b93e;font-weight:700;flex:1 1 200px;max-width:320px;text-align:center}
   .riddle-show{width:100%;margin-top:10px}
   .riddle-solved-note{text-align:center;font-weight:700;color:var(--good);margin:12px 0 0;font-size:1.1rem}
   /* Solitaire — Klondike. Card backs are Raven & Roses black and gold:
